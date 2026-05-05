@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>کتابخونه شخصی من</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside id="sidebar">
+        <div id="sidebarHeader">
+          <h2>کتابخونه</h2>
+          <button id="closeSidebarBtn" title="بستن منو">✕</button>
+        </div>
+        <input type="search" id="searchInput" placeholder="جستجوی کتاب..." />
+        <ul id="bookList"></ul>
+      </aside>
+
+      <div id="overlay"></div>
+
+      <button id="menuBtn">☰ کتاب‌ها</button>
+
+      <main id="main">
+        <div id="welcome">یه کتاب از لیست انتخاب کن</div>
+
+        <div id="readerContainer">
+          <div id="toolbar">
+            <button id="prevBtn" disabled>◀ قبلی</button>
+            <span id="pageInfo">—</span>
+            <button id="nextBtn" disabled>بعدی ▶</button>
+            <div id="jumpBox">
+              <input id="jumpInput" type="number" min="1" placeholder="جستجو" />
+            </div>
+            <button id="zoomOutBtn" title="کوچک کن">−</button>
+            <span id="zoomInfo">150%</span>
+            <button id="zoomInBtn" title="بزرگ کن">+</button>
+            <button id="modeBtn" class="active" title="تغییر حالت نمایش">
+              📜 اسکرول
+            </button>
+            <button id="bookmarkBtn" title="بوک‌مارک">🔖</button>
+            <div id="themePicker">
+              <button
+                class="theme-btn active"
+                data-theme="normal"
+                title="سفید (پیش‌فرض)"
+                style="background: #ffffff"
+              ></button>
+              <button
+                class="theme-btn"
+                data-theme="sepia"
+                title="سپیا (کاغذ کهنه)"
+                style="background: #f4e0b0"
+              ></button>
+              <button
+                class="theme-btn"
+                data-theme="dark"
+                title="تاریک"
+                style="background: #222"
+              ></button>
+              <button
+                class="theme-btn"
+                data-theme="green"
+                title="سبز (محافظ چشم)"
+                style="background: #c8e6c9"
+              ></button>
+            </div>
+          </div>
+          <div id="reader"></div>
+        </div>
+      </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
