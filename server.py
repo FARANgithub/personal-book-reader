@@ -10,11 +10,11 @@ import urllib.request
 SITE_PASSWORD_HASH = "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54bf7c728"
 VALID_TOKENS: set = set()
 
-LOGIN_PAGE = b"""<!DOCTYPE html>
+LOGIN_PAGE = """<!DOCTYPE html>
 <html dir="rtl" lang="fa"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>\u06a9\u062a\u0627\u0628\u062e\u0648\u0646\u0647</title>
+  <title>کتابخونه</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{background:#1a1a2e;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif}
@@ -27,9 +27,9 @@ LOGIN_PAGE = b"""<!DOCTYPE html>
   </style>
 </head><body>
   <div class="box">
-    <h2>&#128218; \u06a9\u062a\u0627\u0628\u062e\u0648\u0646\u0647</h2>
-    <input type="password" id="pw" placeholder="\u0631\u0645\u0632 \u0639\u0628\u0648\u0631" autofocus>
-    <button id="btn">\u0648\u0631\u0648\u062f</button>
+    <h2>📚 کتابخونه</h2>
+    <input type="password" id="pw" placeholder="رمز عبور" autofocus>
+    <button id="btn">ورود</button>
     <p id="err"></p>
   </div>
   <script>
@@ -39,7 +39,7 @@ LOGIN_PAGE = b"""<!DOCTYPE html>
       if(r.ok){window.location.href='/';}
       else{
         const e=document.getElementById('err');
-        e.textContent='\u0631\u0645\u0632 \u0627\u0634\u062a\u0628\u0627\u0647\u0647 \u062f\u0648\u0628\u0627\u0631\u0647 \u0627\u0645\u062a\u062d\u0627\u0646 \u06a9\u0646';
+        e.textContent='رمز اشتباهه دوباره امتحان کن';
         document.getElementById('pw').value='';
         document.getElementById('pw').focus();
         setTimeout(()=>e.textContent='',2500);
@@ -48,7 +48,7 @@ LOGIN_PAGE = b"""<!DOCTYPE html>
     document.getElementById('btn').addEventListener('click',login);
     document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
   </script>
-</body></html>"""
+</body></html>""".encode("utf-8")
 
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
