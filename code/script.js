@@ -156,22 +156,34 @@ const themeOverlay = {
 
 let currentFilter = "none";
 
+// فیلتر canvas رو مستقیم اعمال کن (برای iOS Safari که filter روی parent کار نمیکنه)
+function canvasFilterValue(theme) {
+  if (theme === "sepia") return "sepia(60%) brightness(1.05)";
+  if (theme === "dark") return "invert(90%) hue-rotate(180deg)";
+  return "none";
+}
+
 function applyTheme(theme) {
   const overlay = document.getElementById("themeOverlay");
   const reader = document.getElementById("reader");
-  if (theme === "normal") {
-    overlay.style.background = "transparent";
-    overlay.style.mixBlendMode = "normal";
-    reader.style.filter = "none";
-  } else if (theme === "sepia") {
+  const filterVal = canvasFilterValue(theme);
+
+  if (theme === "sepia") {
     overlay.style.background = "rgba(120,80,20,0.22)";
     overlay.style.mixBlendMode = "multiply";
-    reader.style.filter = "sepia(60%) brightness(1.05)";
-  } else if (theme === "dark") {
+  } else {
     overlay.style.background = "transparent";
     overlay.style.mixBlendMode = "normal";
-    reader.style.filter = "invert(90%) hue-rotate(180deg)";
   }
+
+  // روی div هم بزن (مرورگرهای دیگه)
+  reader.style.filter = filterVal;
+
+  // روی هر canvas جداگانه بزن (iOS Safari)
+  document.querySelectorAll("#reader canvas").forEach((c) => {
+    c.style.filter = filterVal;
+  });
+
   currentFilter = theme;
 }
 
@@ -511,6 +523,8 @@ function renderPageInWrapper(pageNum, wrapper) {
     canvas.dataset.page = pageNum;
     wrapper.style.minHeight = "";
     wrapper.innerHTML = "";
+    // فیلتر تم فعلی رو مستقیم روی canvas بزن (برای iOS Safari)
+    canvas.style.filter = canvasFilterValue(currentFilter);
     wrapper.appendChild(canvas);
     wrapper.dataset.rendered = "done";
     page.render({ canvasContext: canvas.getContext("2d"), viewport });
@@ -541,12 +555,15 @@ let toolbarHideTimer = null;
 function showToolbar() {
   const toolbar = document.getElementById("toolbar");
   const menuBtn = document.getElementById("menuBtn");
+  const badge = document.getElementById("userBadge");
   toolbar.classList.remove("toolbar-hidden");
   menuBtn.classList.remove("toolbar-hidden");
+  if (badge) badge.classList.add("badge-hidden");
   clearTimeout(toolbarHideTimer);
   toolbarHideTimer = setTimeout(() => {
     toolbar.classList.add("toolbar-hidden");
     menuBtn.classList.add("toolbar-hidden");
+    if (badge) badge.classList.remove("badge-hidden");
   }, 3000);
 }
 

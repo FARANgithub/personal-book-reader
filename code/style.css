@@ -189,6 +189,11 @@ body {
 #userBadge:hover {
   background: #2d2d6b;
 }
+#userBadge.badge-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
 
 /* ---- دکمه منو موبایل ---- */
 #menuBtn {
