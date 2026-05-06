@@ -20,7 +20,9 @@ def list_r2_books():
     req.add_header("Authorization", f"Bearer {CF_API_TOKEN}")
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read())
-    objects = data.get("result", {}).get("objects") or []
+    objects = data.get("result") or []
+    if isinstance(objects, dict):
+        objects = objects.get("objects") or []
     books = []
     for obj in objects:
         key = obj.get("key", "")
