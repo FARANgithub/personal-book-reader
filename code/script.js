@@ -156,35 +156,42 @@ const themeOverlay = {
 
 let currentFilter = "none";
 
-// فیلتر canvas رو مستقیم اعمال کن (برای iOS Safari که filter روی parent کار نمیکنه)
-function canvasFilterValue(theme) {
-  if (theme === "sepia") return "sepia(60%) brightness(1.05)";
-  if (theme === "dark") return "invert(90%) hue-rotate(180deg)";
-  return "none";
+// اعمال فیلتر تم مستقیم روی pixel داده canvas - تنها روش مطمئن روی iOS Safari
+function applyCanvasThemeFilter(canvas) {
+  if (!canvas || currentFilter === "normal" || currentFilter === "none") return;
+  const w = canvas.width;
+  const h = canvas.height;
+  if (!w || !h) return;
+  const filterStr =
+    currentFilter === "dark"
+      ? "invert(90%) hue-rotate(180deg)"
+      : "sepia(60%) brightness(1.05)";
+  const temp = document.createElement("canvas");
+  temp.width = w;
+  temp.height = h;
+  const tctx = temp.getContext("2d");
+  tctx.filter = filterStr;
+  tctx.drawImage(canvas, 0, 0);
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(temp, 0, 0);
 }
 
 function applyTheme(theme) {
-  const overlay = document.getElementById("themeOverlay");
-  const reader = document.getElementById("reader");
-  const filterVal = canvasFilterValue(theme);
-
-  if (theme === "sepia") {
-    overlay.style.background = "rgba(120,80,20,0.22)";
-    overlay.style.mixBlendMode = "multiply";
-  } else {
-    overlay.style.background = "transparent";
-    overlay.style.mixBlendMode = "normal";
-  }
-
-  // روی div هم بزن (مرورگرهای دیگه)
-  reader.style.filter = filterVal;
-
-  // روی هر canvas جداگانه بزن (iOS Safari)
-  document.querySelectorAll("#reader canvas").forEach((c) => {
-    c.style.filter = filterVal;
-  });
-
   currentFilter = theme;
+  if (!currentPdf) return;
+  // همه صفحات رندرشده رو دوباره رندر کن تا تم جدید اعمال بشه
+  if (scrollMode) {
+    document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+      if (w.dataset.rendered === "done" || w.dataset.rendered === "loading") {
+        w.dataset.rendered = "false";
+        w.innerHTML = "";
+      }
+    });
+    setupPageObserver();
+  } else {
+    renderPage(currentPage);
+  }
 }
 
 document.querySelectorAll(".theme-btn").forEach((btn) => {
@@ -419,12 +426,12 @@ function renderPage(pageNum) {
     page
       .render({ canvasContext: canvas.getContext("2d"), viewport })
       .promise.then(() => {
+        applyCanvasThemeFilter(canvas);
         rendering = false;
       });
 
     document.getElementById("reader").innerHTML = "";
     document.getElementById("reader").appendChild(canvas);
-    applyTheme(currentFilter);
 
     document.getElementById("pageInfo").textContent =
       `صفحه ${pageNum} از ${totalPages}`;
@@ -523,11 +530,13 @@ function renderPageInWrapper(pageNum, wrapper) {
     canvas.dataset.page = pageNum;
     wrapper.style.minHeight = "";
     wrapper.innerHTML = "";
-    // فیلتر تم فعلی رو مستقیم روی canvas بزن (برای iOS Safari)
-    canvas.style.filter = canvasFilterValue(currentFilter);
     wrapper.appendChild(canvas);
     wrapper.dataset.rendered = "done";
-    page.render({ canvasContext: canvas.getContext("2d"), viewport });
+    page
+      .render({ canvasContext: canvas.getContext("2d"), viewport })
+      .promise.then(() => {
+        applyCanvasThemeFilter(canvas);
+      });
   });
 }
 
