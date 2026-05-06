@@ -164,10 +164,7 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
       .forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     currentFilter = themeFilters[btn.dataset.theme];
-    // روی همه canvas های موجود اعمال کن
-    document.querySelectorAll("#reader .page-wrapper canvas").forEach((c) => {
-      c.style.filter = currentFilter;
-    });
+    document.getElementById("reader").style.filter = currentFilter;
   });
 });
 
@@ -181,8 +178,24 @@ function applyZoom(delta) {
   document.getElementById("zoomInfo").textContent =
     Math.round(currentScale * 100) + "%";
   if (scrollMode) {
-    const page = getVisiblePage();
-    resetScrollRender(page);
+    // بدون scroll - فقط re-render صفحات visible
+    currentPdf.getPage(1).then((p) => {
+      const newHeight = p.getViewport({ scale: currentScale }).height;
+      document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+        if (w.dataset.rendered !== "done") {
+          w.style.minHeight = newHeight + "px";
+        }
+      });
+    });
+    if (pageObserver) {
+      pageObserver.disconnect();
+      pageObserver = null;
+    }
+    document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+      w.dataset.rendered = "false";
+      w.innerHTML = "";
+    });
+    setupPageObserver();
   } else {
     renderPage(currentPage);
   }
@@ -336,7 +349,7 @@ function renderPage(pageNum) {
 
     document.getElementById("reader").innerHTML = "";
     document.getElementById("reader").appendChild(canvas);
-    canvas.style.filter = currentFilter;
+    document.getElementById("reader").style.filter = currentFilter;
 
     document.getElementById("pageInfo").textContent =
       `صفحه ${pageNum} از ${totalPages}`;
@@ -433,7 +446,6 @@ function renderPageInWrapper(pageNum, wrapper) {
     canvas.style.height = Math.floor(viewport.height / dpr) + "px";
     canvas.style.maxWidth = "100%";
     canvas.dataset.page = pageNum;
-    canvas.style.filter = currentFilter;
     wrapper.style.minHeight = "";
     wrapper.innerHTML = "";
     wrapper.appendChild(canvas);
