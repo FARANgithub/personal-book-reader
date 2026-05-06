@@ -134,14 +134,51 @@ body {
   border-right: 3px solid #ff9800;
 }
 
+/* ردیف اول: عنوان + دکمه toggle */
+.book-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
 .book-title {
   flex: 1;
+}
+
+.book-toggle-btn {
+  background: none;
+  border: 1px solid #2a2a38;
+  color: #555;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.book-toggle-btn:hover {
+  background: #2a2a38;
+  color: #a8a9f0;
+  border-color: #a8a9f0;
 }
 
 .book-actions {
   display: flex;
   gap: 6px;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.book-actions-hidden {
+  display: none;
 }
 
 .status-btn {

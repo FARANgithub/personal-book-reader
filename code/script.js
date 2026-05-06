@@ -536,13 +536,25 @@ function buildBookItem(book) {
   li.dataset.url = book.url || "";
   li.dataset.name = displayName;
 
+  // ردیف اول: عنوان + دکمه باز/بسته کردن
+  const row = document.createElement("div");
+  row.className = "book-row";
+
   const title = document.createElement("span");
   title.className = "book-title";
   title.textContent = displayName;
-  li.appendChild(title);
+  row.appendChild(title);
 
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "book-toggle-btn";
+  toggleBtn.textContent = "⋯";
+  toggleBtn.title = "گزینه‌ها";
+  row.appendChild(toggleBtn);
+  li.appendChild(row);
+
+  // ردیف دوم: دکمه‌های عملیات (پنهان)
   const actions = document.createElement("div");
-  actions.className = "book-actions";
+  actions.className = "book-actions book-actions-hidden";
 
   // ✓ خوندم
   const readBtn = document.createElement("button");
@@ -607,6 +619,26 @@ function buildBookItem(book) {
   actions.appendChild(reportBtn);
 
   li.appendChild(actions);
+
+  // toggle نمایش دکمه‌ها
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const hidden = actions.classList.toggle("book-actions-hidden");
+    toggleBtn.textContent = hidden ? "⋯" : "✕";
+    // بستن بقیه آیتم‌های باز
+    if (!hidden) {
+      document.querySelectorAll("#bookList li").forEach((other) => {
+        if (other !== li) {
+          other
+            .querySelector(".book-actions")
+            ?.classList.add("book-actions-hidden");
+          const otherToggle = other.querySelector(".book-toggle-btn");
+          if (otherToggle) otherToggle.textContent = "⋯";
+        }
+      });
+    }
+  });
+
   li.addEventListener("click", () =>
     loadBook(book.url || book.name || book, book.name || book, li),
   );
@@ -630,7 +662,8 @@ function openReportModal(bookName) {
   document.getElementById("reportText").value = "";
   document.getElementById("reportModal").style.display = "flex";
 }
-document.getElementById("reportCancel").addEventListener("click", () => {
+document.getElementById("reportCancel").addEventListener("click", (e) => {
+  e.stopPropagation();
   document.getElementById("reportModal").style.display = "none";
 });
 document.getElementById("reportSubmit").addEventListener("click", async () => {
