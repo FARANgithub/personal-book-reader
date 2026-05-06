@@ -25,17 +25,62 @@ document
   .addEventListener("click", closeSidebar);
 document.getElementById("overlay").addEventListener("click", closeSidebar);
 
+// --- داده‌های کاربر ---
+let userData = { bookmarks: {}, status: {} };
+let currentUsername = "";
+
+async function loadUserData() {
+  try {
+    const res = await fetch("/api/userdata");
+    if (res.ok) {
+      const data = await res.json();
+      userData.bookmarks = data.bookmarks || {};
+      userData.status = data.status || {};
+      currentUsername = data.username || "";
+      showUserBadge(currentUsername);
+    }
+  } catch (e) {}
+}
+
+function showUserBadge(name) {
+  let badge = document.getElementById("userBadge");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "userBadge";
+    document.body.appendChild(badge);
+  }
+  badge.textContent = name;
+  badge.title = "خروج از پروفایل";
+  badge.onclick = () => {
+    window.location.href = "/select-user";
+  };
+}
+
+let saveTimer = null;
+function persistUserData() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fetch("/api/userdata", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookmarks: userData.bookmarks,
+        status: userData.status,
+      }),
+    });
+  }, 500);
+}
+
 // --- بوک‌مارک ---
 function getBookmarks() {
-  return JSON.parse(localStorage.getItem("bookmarks") || "{}");
+  return userData.bookmarks;
 }
 
 function saveBookmark() {
   if (!currentBook) return;
   const page = scrollMode ? getVisiblePage() : currentPage;
-  const bookmarks = getBookmarks();
-  bookmarks[currentBook] = page;
-  localStorage.setItem("bookmarks", JSON.stringify(bookmarks));
+  userData.bookmarks[currentBook] = page;
+  persistUserData();
   updateBookmarkBtn(page);
   showBookmarkToast(page);
 }
@@ -150,39 +195,90 @@ document
   .getElementById("zoomOutBtn")
   .addEventListener("click", () => applyZoom(-0.25));
 
-// بارگذاری لیست کتاب‌ها از سرور
-fetch("/api/books")
-  .then((res) => res.json())
-  .then((books) => {
-    const list = document.getElementById("bookList");
-    if (books.length === 0) {
-      list.innerHTML = "<li>هیچ کتابی پیدا نشد</li>";
-      return;
-    }
-    books.forEach((book) => {
-      const li = document.createElement("li");
-      const displayName = (book.name || book).replace(/\.pdf$/i, "");
-      li.textContent = displayName;
-      li.dataset.file = book.name || book;
-      li.dataset.url = book.url || "";
-      li.addEventListener("click", () =>
-        loadBook(book.url || book.name || book, book.name || book, li),
-      );
-      list.appendChild(li);
-    });
-
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      const query = e.target.value.trim().toLowerCase();
-      list.querySelectorAll("li").forEach((li) => {
-        const match = li.textContent.toLowerCase().includes(query);
-        li.style.display = match ? "" : "none";
+// بارگذاری داده کاربر و سپس کتاب‌ها
+loadUserData().then(() => {
+  fetch("/api/books")
+    .then((res) => res.json())
+    .then((books) => {
+      const list = document.getElementById("bookList");
+      if (books.length === 0) {
+        list.innerHTML = "<li>هیچ کتابی پیدا نشد</li>";
+        return;
+      }
+      books.forEach((book) => {
+        const li = buildBookItem(book);
+        list.appendChild(li);
       });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        const query = e.target.value.trim().toLowerCase();
+        list.querySelectorAll("li").forEach((li) => {
+          const match = li.dataset.name?.toLowerCase().includes(query);
+          li.style.display = match ? "" : "none";
+        });
+      });
+    })
+    .catch(() => {
+      document.getElementById("bookList").innerHTML =
+        "<li>خطا در بارگذاری لیست</li>";
     });
-  })
-  .catch(() => {
-    document.getElementById("bookList").innerHTML =
-      "<li>خطا در بارگذاری لیست</li>";
+});
+
+function buildBookItem(book) {
+  const li = document.createElement("li");
+  const displayName = (book.name || book).replace(/\.pdf$/i, "");
+  li.dataset.file = book.name || book;
+  li.dataset.url = book.url || "";
+  li.dataset.name = displayName;
+
+  const title = document.createElement("span");
+  title.className = "book-title";
+  title.textContent = displayName;
+  li.appendChild(title);
+
+  const actions = document.createElement("div");
+  actions.className = "book-actions";
+
+  const statuses = [
+    { key: "read", icon: "✓", label: "خواندم" },
+    { key: "want", icon: "📋", label: "می‌خوام بخونم" },
+  ];
+  statuses.forEach(({ key, icon, label }) => {
+    const btn = document.createElement("button");
+    btn.className = "status-btn";
+    btn.dataset.status = key;
+    btn.title = label;
+    btn.textContent = icon;
+    if (userData.status[book.name] === key) btn.classList.add("active");
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const current = userData.status[book.name];
+      if (current === key) {
+        delete userData.status[book.name];
+      } else {
+        userData.status[book.name] = key;
+      }
+      persistUserData();
+      refreshBookItem(li, book);
+    });
+    actions.appendChild(btn);
   });
+
+  li.appendChild(actions);
+  li.addEventListener("click", () =>
+    loadBook(book.url || book.name || book, book.name || book, li),
+  );
+  refreshBookItem(li, book);
+  return li;
+}
+
+function refreshBookItem(li, book) {
+  const s = userData.status[book.name];
+  li.dataset.status = s || "";
+  li.querySelectorAll(".status-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.status === s);
+  });
+}
 
 function loadBook(bookUrl, filename, liEl) {
   document
@@ -196,25 +292,27 @@ function loadBook(bookUrl, filename, liEl) {
   const url = bookUrl.startsWith("http")
     ? bookUrl
     : "/books/" + encodeURIComponent(bookUrl);
-  pdfjsLib.getDocument({
-    url,
-    cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
-    cMapPacked: true,
-  }).promise.then((pdf) => {
-    currentPdf = pdf;
-    currentBook = filename;
-    totalPages = pdf.numPages;
+  pdfjsLib
+    .getDocument({
+      url,
+      cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
+      cMapPacked: true,
+    })
+    .promise.then((pdf) => {
+      currentPdf = pdf;
+      currentBook = filename;
+      totalPages = pdf.numPages;
 
-    const saved = getBookmarks()[filename];
-    currentPage = saved || 1;
-    updateBookmarkBtn(saved || null);
+      const saved = userData.bookmarks[filename];
+      currentPage = saved || 1;
+      updateBookmarkBtn(saved || null);
 
-    if (scrollMode) {
-      renderAllPages(currentPage);
-    } else {
-      renderPage(currentPage);
-    }
-  });
+      if (scrollMode) {
+        renderAllPages(currentPage);
+      } else {
+        renderPage(currentPage);
+      }
+    });
 }
 
 function renderPage(pageNum) {

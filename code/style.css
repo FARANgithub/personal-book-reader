@@ -100,7 +100,7 @@ body {
 }
 
 #bookList li {
-  padding: 10px 12px;
+  padding: 8px 12px;
   background: #1e1e28;
   border: 1px solid #2a2a38;
   border-radius: 8px;
@@ -112,6 +112,9 @@ body {
     border-color 0.15s,
     transform 0.1s;
   direction: rtl;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 #bookList li:hover {
   background: #2a2a3a;
@@ -123,6 +126,68 @@ body {
   border-color: #a8a9f0;
   color: #d0d0ff;
   font-weight: 600;
+}
+#bookList li[data-status="read"] {
+  border-right: 3px solid #4caf50;
+}
+#bookList li[data-status="want"] {
+  border-right: 3px solid #ff9800;
+}
+
+.book-title {
+  flex: 1;
+}
+
+.book-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.status-btn {
+  background: #2a2a38;
+  border: 1px solid #3a3a4a;
+  color: #888;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.status-btn:hover {
+  background: #3a3a50;
+  color: #ccc;
+}
+.status-btn.active {
+  background: #2d4a2d;
+  border-color: #4caf50;
+  color: #8bc34a;
+}
+.status-btn[data-status="want"].active {
+  background: #4a3a1a;
+  border-color: #ff9800;
+  color: #ffb74d;
+}
+
+/* ---- نشان کاربر ---- */
+#userBadge {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  background: #1e1e2e;
+  border: 1px solid #a8a9f0;
+  color: #a8a9f0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  z-index: 300;
+  transition: background 0.2s;
+}
+#userBadge:hover {
+  background: #2d2d6b;
 }
 
 /* ---- دکمه منو موبایل ---- */

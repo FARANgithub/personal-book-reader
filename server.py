@@ -8,7 +8,13 @@ import urllib.request
 
 # SHA-256 of the site password
 SITE_PASSWORD_HASH = "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54bf7c728"
-VALID_TOKENS: set = set()
+VALID_SESSIONS: dict = {}  # token -> username or None
+
+USERS = [
+    {"name": "مامان",  "avatar": "👩"},
+    {"name": "فرانک", "avatar": "👧"},
+    {"name": "فرناز", "avatar": "🌸"},
+]
 
 LOGIN_PAGE = """<!DOCTYPE html>
 <html dir="rtl" lang="fa"><head>
@@ -50,6 +56,39 @@ LOGIN_PAGE = """<!DOCTYPE html>
   </script>
 </body></html>""".encode("utf-8")
 
+SELECT_USER_PAGE = """<!DOCTYPE html>
+<html dir="rtl" lang="fa"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>انتخاب پروفایل</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#141414;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;font-family:sans-serif;color:#fff}
+    h1{font-size:1.8rem;margin-bottom:2.5rem;color:#e0e0e0;font-weight:400}
+    .profiles{display:flex;gap:2rem;flex-wrap:wrap;justify-content:center;padding:1rem}
+    .profile{display:flex;flex-direction:column;align-items:center;gap:.9rem;cursor:pointer;padding:1.2rem 1.5rem;border-radius:10px;border:2px solid transparent;transition:all .2s}
+    .profile:hover{border-color:#aaa;background:#222}
+    .avatar{width:96px;height:96px;border-radius:10px;background:linear-gradient(135deg,#2d2d6b,#6b2d6b);display:flex;align-items:center;justify-content:center;font-size:3rem;user-select:none}
+    .pname{font-size:1rem;color:#ccc;letter-spacing:.5px}
+  </style>
+</head><body>
+  <h1>کی هستی؟</h1>
+  <div class="profiles" id="prof"></div>
+  <script>
+    fetch('/api/users').then(r=>r.json()).then(users=>{
+      const p=document.getElementById('prof');
+      users.forEach(u=>{
+        const d=document.createElement('div');
+        d.className='profile';
+        d.innerHTML=`<div class="avatar">${u.avatar}</div><div class="pname">${u.name}</div>`;
+        d.onclick=()=>fetch('/api/select-user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u.name})})
+          .then(r=>{if(r.ok)window.location.href='/'});
+        p.appendChild(d);
+      });
+    });
+  </script>
+</body></html>""".encode("utf-8")
+
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 R2_BUCKET = os.environ.get("R2_BUCKET", "books").strip()
@@ -79,12 +118,43 @@ def list_r2_books():
     return sorted(books, key=lambda x: x["name"])
 
 
+def load_userdata():
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{CF_ACCOUNT_ID}/r2/buckets/{R2_BUCKET}/objects/userdata.json"
+    )
+    req = urllib.request.Request(url)
+    req.add_header("Authorization", f"Bearer {CF_API_TOKEN}")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read())
+    except Exception:
+        return {u["name"]: {"bookmarks": {}, "status": {}} for u in USERS}
+
+
+def save_userdata(data):
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{CF_ACCOUNT_ID}/r2/buckets/{R2_BUCKET}/objects/userdata.json"
+    )
+    body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method="PUT")
+    req.add_header("Authorization", f"Bearer {CF_API_TOKEN}")
+    req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        resp.read()
+
+
 class BookServerHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/login":
             self.handle_login()
+        elif parsed.path == "/api/select-user":
+            self.handle_select_user()
+        elif parsed.path == "/api/userdata":
+            self.handle_save_userdata()
         else:
             self.send_error(404)
 
@@ -100,7 +170,7 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
         h = hashlib.sha256(password.encode("utf-8")).hexdigest()
         if h == SITE_PASSWORD_HASH:
             token = secrets.token_hex(32)
-            VALID_TOKENS.add(token)
+            VALID_SESSIONS[token] = None  # no user selected yet
             resp = b'{"ok":true}'
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -116,6 +186,57 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(resp)
 
+    def handle_select_user(self):
+        token = self.get_session()
+        if not token or token not in VALID_SESSIONS:
+            self.send_response(401); self.end_headers(); return
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        try:
+            data = json.loads(body)
+            user = data.get("user", "")
+        except Exception:
+            self.send_error(400); return
+        valid_names = [u["name"] for u in USERS]
+        if user not in valid_names:
+            self.send_error(400); return
+        VALID_SESSIONS[token] = user
+        resp = b'{"ok":true}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(resp)))
+        self.end_headers()
+        self.wfile.write(resp)
+
+    def handle_save_userdata(self):
+        username = self.get_current_user()
+        if not username:
+            self.send_response(401); self.end_headers(); return
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        try:
+            incoming = json.loads(body)
+        except Exception:
+            self.send_error(400); return
+        try:
+            all_data = load_userdata()
+            if username not in all_data:
+                all_data[username] = {"bookmarks": {}, "status": {}}
+            if "bookmarks" in incoming:
+                all_data[username]["bookmarks"] = incoming["bookmarks"]
+            if "status" in incoming:
+                all_data[username]["status"] = incoming["status"]
+            save_userdata(all_data)
+            resp = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"USERDATA SAVE ERROR: {e}")
+            self.send_error(500)
+
     def get_session(self):
         cookie = self.headers.get("Cookie", "")
         for part in cookie.split(";"):
@@ -124,9 +245,18 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
                 return part[8:]
         return ""
 
-    def is_authenticated(self):
+    def get_current_user(self):
         token = self.get_session()
-        return bool(token) and token in VALID_TOKENS
+        if not token or token not in VALID_SESSIONS:
+            return None
+        return VALID_SESSIONS[token]  # may be None if not selected yet
+
+    def has_valid_session(self):
+        token = self.get_session()
+        return bool(token) and token in VALID_SESSIONS
+
+    def is_authenticated(self):
+        return bool(self.get_current_user())
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -141,7 +271,7 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(LOGIN_PAGE)
             return
 
-        # فایل‌های استاتیک - عمومی (برای صفحه login هم لازم نیستن ولی ضرری ندارن)
+        # فایل‌های استاتیک - عمومی
         if path == "/style.css":
             self.serve_file(os.path.join("code", "style.css"), "text/css; charset=utf-8")
             return
@@ -149,10 +279,41 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.serve_file(os.path.join("code", "script.js"), "application/javascript; charset=utf-8")
             return
 
-        # همه مسیرهای دیگه نیاز به احراز هویت دارن
+        # صفحه انتخاب پروفایل - نیاز به session (نه لزوماً user)
+        if path == "/select-user":
+            if not self.has_valid_session():
+                self.send_response(302)
+                self.send_header("Location", "/login")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(SELECT_USER_PAGE)))
+            self.end_headers()
+            self.wfile.write(SELECT_USER_PAGE)
+            return
+
+        # API لیست کاربران - نیاز به session
+        if path == "/api/users":
+            if not self.has_valid_session():
+                self.send_response(401); self.end_headers(); return
+            resp = json.dumps(USERS, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+            return
+
+        # همه مسیرهای دیگه نیاز به auth کامل (user انتخاب شده) دارن
         if not self.is_authenticated():
-            self.send_response(302)
-            self.send_header("Location", "/login")
+            if self.has_valid_session():
+                # session هست ولی user انتخاب نشده
+                self.send_response(302)
+                self.send_header("Location", "/select-user")
+            else:
+                self.send_response(302)
+                self.send_header("Location", "/login")
             self.end_headers()
             return
 
@@ -160,6 +321,8 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.serve_file(os.path.join("code", "fontend.html"), "text/html; charset=utf-8")
         elif path == "/api/books":
             self.send_books_list()
+        elif path == "/api/userdata":
+            self.send_userdata()
         elif path == "/api/debug":
             self.send_debug()
         else:
@@ -199,6 +362,25 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(response)))
         self.end_headers()
         self.wfile.write(response)
+
+    def send_userdata(self):
+        username = self.get_current_user()
+        if not username:
+            self.send_response(401); self.end_headers(); return
+        try:
+            all_data = load_userdata()
+            user_data = all_data.get(username, {"bookmarks": {}, "status": {}})
+            # include current username so JS knows who's logged in
+            user_data["username"] = username
+            resp = json.dumps(user_data, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"USERDATA LOAD ERROR: {e}")
+            self.send_error(500)
 
     def serve_file(self, file_path, content_type):
         try:
