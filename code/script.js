@@ -163,15 +163,30 @@ function applyCanvasThemeFilter(canvas) {
   const w = canvas.width;
   const h = canvas.height;
   if (!w || !h) return;
-  const temp = document.createElement("canvas");
-  temp.width = w;
-  temp.height = h;
-  const tctx = temp.getContext("2d");
-  tctx.filter = "invert(90%) hue-rotate(180deg)";
-  tctx.drawImage(canvas, 0, 0);
   const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(temp, 0, 0);
+
+  // چک میکنیم ctx.filter پشتیبانی میشه یا نه (Safari 18+ / Chrome / Firefox)
+  if (typeof ctx.filter === "string") {
+    const temp = document.createElement("canvas");
+    temp.width = w;
+    temp.height = h;
+    const tctx = temp.getContext("2d");
+    tctx.filter = "invert(90%) hue-rotate(180deg)";
+    tctx.drawImage(canvas, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(temp, 0, 0);
+  } else {
+    // fallback برای iOS قدیمی: pixel-by-pixel invert
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const d = imageData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = 255 - d[i];
+      d[i + 1] = 255 - d[i + 1];
+      d[i + 2] = 255 - d[i + 2];
+      // alpha تغییر نمیکنه
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
 }
 
 function applyTheme(theme) {
