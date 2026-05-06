@@ -148,14 +148,32 @@ document.getElementById("jumpInput").addEventListener("keydown", (e) => {
   }
 });
 
-const themeFilters = {
-  normal: "none",
-  sepia: "sepia(80%) brightness(1.05)",
-  dark: "invert(90%) hue-rotate(180deg)",
-  green: "sepia(30%) saturate(3) hue-rotate(90deg) brightness(1.1)",
+const themeOverlay = {
+  normal: { color: "transparent", blend: "normal" },
+  sepia: { color: "rgba(120, 80, 20, 0.25)", blend: "multiply" },
+  dark: { color: "rgba(0, 0, 0, 0.82)", blend: "normal", invert: true },
 };
 
 let currentFilter = "none";
+
+function applyTheme(theme) {
+  const overlay = document.getElementById("themeOverlay");
+  const reader = document.getElementById("reader");
+  if (theme === "normal") {
+    overlay.style.background = "transparent";
+    overlay.style.mixBlendMode = "normal";
+    reader.style.filter = "none";
+  } else if (theme === "sepia") {
+    overlay.style.background = "rgba(120,80,20,0.22)";
+    overlay.style.mixBlendMode = "multiply";
+    reader.style.filter = "sepia(60%) brightness(1.05)";
+  } else if (theme === "dark") {
+    overlay.style.background = "transparent";
+    overlay.style.mixBlendMode = "normal";
+    reader.style.filter = "invert(90%) hue-rotate(180deg)";
+  }
+  currentFilter = theme;
+}
 
 document.querySelectorAll(".theme-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -163,8 +181,7 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
       .querySelectorAll(".theme-btn")
       .forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    currentFilter = themeFilters[btn.dataset.theme];
-    document.getElementById("reader").style.filter = currentFilter;
+    applyTheme(btn.dataset.theme);
   });
 });
 
@@ -349,7 +366,7 @@ function renderPage(pageNum) {
 
     document.getElementById("reader").innerHTML = "";
     document.getElementById("reader").appendChild(canvas);
-    document.getElementById("reader").style.filter = currentFilter;
+    applyTheme(currentFilter);
 
     document.getElementById("pageInfo").textContent =
       `صفحه ${pageNum} از ${totalPages}`;

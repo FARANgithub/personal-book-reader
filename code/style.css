@@ -394,6 +394,7 @@ body {
 }
 
 .page-wrapper {
+  position: relative;
   width: 100%;
   display: flex;
   justify-content: center;
@@ -401,6 +402,20 @@ body {
   background: #1a1a22;
   border-radius: 6px;
   min-height: 200px;
+}
+
+#themeOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  transition: background 0.3s;
+}
+
+#reader {
+  position: relative;
+  z-index: 1;
+  transition: filter 0.3s;
 }
 
 #reader canvas {
