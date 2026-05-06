@@ -356,10 +356,132 @@ body {
 }
 
 #welcome {
-  margin: auto;
-  text-align: center;
-  color: #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 40px 20px;
 }
+
+#welcome-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+}
+
+#welcome-icon {
+  font-size: 4rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 24px rgba(168, 169, 240, 0.4));
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+#welcome-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #e0e0ff;
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+#welcome-sub {
+  color: #666;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+#welcome-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: #13131a;
+  border: 1px solid #2a2a38;
+  border-radius: 14px;
+  padding: 16px 28px;
+  width: 100%;
+  justify-content: space-around;
+  margin-top: 6px;
+}
+
+.wstat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.wstat-num {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #a8a9f0;
+  line-height: 1;
+}
+.wstat-label {
+  font-size: 0.72rem;
+  color: #555;
+  white-space: nowrap;
+}
+.wstat-divider {
+  width: 1px;
+  height: 32px;
+  background: #2a2a38;
+}
+
+#welcome-recent {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#welcome-recent-title {
+  font-size: 0.78rem;
+  color: #444;
+  text-align: right;
+  padding-right: 2px;
+}
+.welcome-book-card {
+  background: #13131a;
+  border: 1px solid #2a2a38;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+  text-align: right;
+}
+.welcome-book-card:hover {
+  border-color: #a8a9f0;
+  background: #1a1a28;
+}
+.welcome-book-name {
+  font-size: 0.88rem;
+  color: #c0c0e0;
+  flex: 1;
+}
+.welcome-book-badge {
+  font-size: 0.72rem;
+  color: #555;
+  white-space: nowrap;
+  margin-right: 8px;
+}
+
 #welcome p {
   font-size: 1rem;
   margin-top: 8px;

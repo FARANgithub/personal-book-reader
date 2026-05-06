@@ -453,6 +453,9 @@ loadUserData().then(() => {
         list.appendChild(li);
       });
 
+      // آمار صفحه خوش‌آمد
+      populateWelcome(books);
+
       document.getElementById("searchInput").addEventListener("input", (e) => {
         const query = e.target.value.trim().toLowerCase();
         list.querySelectorAll("li").forEach((li) => {
@@ -466,6 +469,60 @@ loadUserData().then(() => {
         "<li>خطا در بارگذاری لیست</li>";
     });
 });
+
+function populateWelcome(books) {
+  // آمار
+  document.getElementById("wnum-total").textContent = books.length;
+  const readCount = Object.values(userData.status).filter(
+    (s) => s === "read",
+  ).length;
+  const wantCount = Object.values(userData.status).filter(
+    (s) => s === "want",
+  ).length;
+  document.getElementById("wnum-read").textContent = readCount;
+  document.getElementById("wnum-want").textContent = wantCount;
+
+  // آخرین کتاب‌های باز شده (حداکثر ۳)
+  const recentContainer = document.getElementById("welcome-recent");
+  const opened = books.filter((b) => userData.lastOpened[b.name]).slice(0, 3);
+
+  if (opened.length === 0) return;
+
+  const title = document.createElement("div");
+  title.id = "welcome-recent-title";
+  title.textContent = "اخیراً باز شده";
+  recentContainer.appendChild(title);
+
+  opened.forEach((book) => {
+    const displayName = (book.name || book).replace(/\.pdf$/i, "");
+    const card = document.createElement("div");
+    card.className = "welcome-book-card";
+
+    const bookmark = userData.bookmarks[book.name];
+    const badge = document.createElement("span");
+    badge.className = "welcome-book-badge";
+    badge.textContent = bookmark ? `صفحه ${bookmark}` : "";
+
+    const name = document.createElement("span");
+    name.className = "welcome-book-name";
+    name.textContent = displayName;
+
+    card.appendChild(badge);
+    card.appendChild(name);
+    card.addEventListener("click", () => {
+      // پیدا کردن li در لیست و باز کردن کتاب
+      const li = document.querySelector(
+        `#bookList li[data-file="${CSS.escape(book.name || book)}"]`,
+      );
+      if (li) {
+        // باز کردن سایدبار روی موبایل اگه لازمه
+        loadBook(book.url || book.name || book, book.name || book, li);
+        li.classList.add("active");
+      }
+    });
+    recentContainer.appendChild(card);
+  });
+}
 
 function buildBookItem(book) {
   const li = document.createElement("li");

@@ -22,7 +22,30 @@
       <button id="menuBtn">☰ کتاب‌ها</button>
 
       <main id="main">
-        <div id="welcome">یه کتاب از لیست انتخاب کن</div>
+        <div id="welcome">
+          <div id="welcome-inner">
+            <div id="welcome-icon">📚</div>
+            <h1 id="welcome-title">کتابخونه</h1>
+            <p id="welcome-sub">یه کتاب از لیست انتخاب کن و شروع کن</p>
+            <div id="welcome-stats">
+              <div class="wstat" id="wstat-read">
+                <span class="wstat-num" id="wnum-read">—</span>
+                <span class="wstat-label">خونده‌ام</span>
+              </div>
+              <div class="wstat-divider"></div>
+              <div class="wstat" id="wstat-want">
+                <span class="wstat-num" id="wnum-want">—</span>
+                <span class="wstat-label">می‌خوام بخونم</span>
+              </div>
+              <div class="wstat-divider"></div>
+              <div class="wstat">
+                <span class="wstat-num" id="wnum-total">—</span>
+                <span class="wstat-label">کتاب موجود</span>
+              </div>
+            </div>
+            <div id="welcome-recent"></div>
+          </div>
+        </div>
 
         <div id="readerContainer">
           <div id="toolbar">
