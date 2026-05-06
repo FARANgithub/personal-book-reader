@@ -42,6 +42,8 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/books":
             self.send_books_list()
+        elif path == "/api/debug":
+            self.send_debug()
         elif path == "/" or path == "/fontend.html":
             self.serve_file(os.path.join("code", "fontend.html"), "text/html; charset=utf-8")
         elif path == "/script.js":
@@ -51,10 +53,32 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def send_debug(self):
+        info = {
+            "CF_ACCOUNT_ID": CF_ACCOUNT_ID[:6] + "..." if CF_ACCOUNT_ID else "NOT SET",
+            "CF_API_TOKEN": CF_API_TOKEN[:6] + "..." if CF_API_TOKEN else "NOT SET",
+            "R2_BUCKET": R2_BUCKET or "NOT SET",
+            "R2_PUBLIC_URL": R2_PUBLIC_URL or "NOT SET",
+        }
+        try:
+            books = list_r2_books()
+            info["books_count"] = len(books)
+            info["status"] = "ok"
+        except Exception as e:
+            info["status"] = "error"
+            info["error"] = str(e)
+        response = json.dumps(info).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(response)))
+        self.end_headers()
+        self.wfile.write(response)
+
     def send_books_list(self):
         try:
             books = list_r2_books()
         except Exception as e:
+            print(f"R2 ERROR: {e}")
             books = []
         response = json.dumps(books, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
