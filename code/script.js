@@ -156,21 +156,18 @@ const themeOverlay = {
 
 let currentFilter = "none";
 
-// اعمال فیلتر تم مستقیم روی pixel داده canvas - تنها روش مطمئن روی iOS Safari
+// dark mode: pixel manipulation (iOS Safari CSS filter کار نمیکنه روی GPU canvas)
+// sepia: overlay div با blend mode (ظاهر گرم‌تر روی دسکتاپ)
 function applyCanvasThemeFilter(canvas) {
-  if (!canvas || currentFilter === "normal" || currentFilter === "none") return;
+  if (!canvas || currentFilter !== "dark") return;
   const w = canvas.width;
   const h = canvas.height;
   if (!w || !h) return;
-  const filterStr =
-    currentFilter === "dark"
-      ? "invert(90%) hue-rotate(180deg)"
-      : "sepia(60%) brightness(1.05)";
   const temp = document.createElement("canvas");
   temp.width = w;
   temp.height = h;
   const tctx = temp.getContext("2d");
-  tctx.filter = filterStr;
+  tctx.filter = "invert(90%) hue-rotate(180deg)";
   tctx.drawImage(canvas, 0, 0);
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, w, h);
@@ -178,19 +175,35 @@ function applyCanvasThemeFilter(canvas) {
 }
 
 function applyTheme(theme) {
+  const prevFilter = currentFilter;
   currentFilter = theme;
-  if (!currentPdf) return;
-  // همه صفحات رندرشده رو دوباره رندر کن تا تم جدید اعمال بشه
-  if (scrollMode) {
-    document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
-      if (w.dataset.rendered === "done" || w.dataset.rendered === "loading") {
-        w.dataset.rendered = "false";
-        w.innerHTML = "";
-      }
-    });
-    setupPageObserver();
+  const overlay = document.getElementById("themeOverlay");
+
+  if (theme === "sepia") {
+    overlay.style.background = "rgba(120,80,20,0.22)";
+    overlay.style.mixBlendMode = "multiply";
   } else {
-    renderPage(currentPage);
+    overlay.style.background = "transparent";
+    overlay.style.mixBlendMode = "normal";
+  }
+
+  if (!currentPdf) return;
+
+  // برای dark باید صفحات دوباره رندر بشن تا pixel filter اعمال بشه
+  // وقتی از dark برمیگردیم هم باید re-render بشه تا invert برداشته بشه
+  const needsRerender = theme === "dark" || prevFilter === "dark";
+  if (needsRerender) {
+    if (scrollMode) {
+      document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+        if (w.dataset.rendered === "done" || w.dataset.rendered === "loading") {
+          w.dataset.rendered = "false";
+          w.innerHTML = "";
+        }
+      });
+      setupPageObserver();
+    } else {
+      renderPage(currentPage);
+    }
   }
 }
 
