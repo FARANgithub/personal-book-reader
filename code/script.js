@@ -156,36 +156,46 @@ const themeOverlay = {
 
 let currentFilter = "none";
 
-// dark mode: pixel manipulation (iOS Safari CSS filter کار نمیکنه روی GPU canvas)
-// sepia: overlay div با blend mode (ظاهر گرم‌تر روی دسکتاپ)
+// dark mode: pixel manipulation با fallback به CSS filter
+// (اگر canvas از cross-origin lod بشه tainted میشه و pixel read خطا میده)
 function applyCanvasThemeFilter(canvas) {
   if (!canvas || currentFilter !== "dark") return;
   const w = canvas.width;
   const h = canvas.height;
   if (!w || !h) return;
-  const ctx = canvas.getContext("2d");
 
-  // چک میکنیم ctx.filter پشتیبانی میشه یا نه (Safari 18+ / Chrome / Firefox)
-  if (typeof ctx.filter === "string") {
-    const temp = document.createElement("canvas");
-    temp.width = w;
-    temp.height = h;
-    const tctx = temp.getContext("2d");
-    tctx.filter = "invert(90%) hue-rotate(180deg)";
-    tctx.drawImage(canvas, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(temp, 0, 0);
-  } else {
-    // fallback برای iOS قدیمی: pixel-by-pixel invert
-    const imageData = ctx.getImageData(0, 0, w, h);
-    const d = imageData.data;
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = 255 - d[i];
-      d[i + 1] = 255 - d[i + 1];
-      d[i + 2] = 255 - d[i + 2];
-      // alpha تغییر نمیکنه
+  // اول CSS filter رو روی خود canvas امتحان کن - Chrome/Firefox/Android کامل پشتیبانی میکنن
+  canvas.style.filter = "invert(90%) hue-rotate(180deg)";
+  canvas.style.webkitFilter = "invert(90%) hue-rotate(180deg)";
+  // برای iOS Safari که CSS filter روی canvas گاهی کار نمیکنه، pixel manipulation هم امتحان میکنیم
+  try {
+    const ctx = canvas.getContext("2d");
+    if (typeof ctx.filter === "string") {
+      const temp = document.createElement("canvas");
+      temp.width = w;
+      temp.height = h;
+      const tctx = temp.getContext("2d");
+      tctx.filter = "invert(90%) hue-rotate(180deg)";
+      tctx.drawImage(canvas, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(temp, 0, 0);
+      // pixel manipulation موفق شد - CSS filter رو برمیداریم تا دوبار invert نشه
+      canvas.style.filter = "";
+      canvas.style.webkitFilter = "";
+    } else {
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const d = imageData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = 255 - d[i];
+        d[i + 1] = 255 - d[i + 1];
+        d[i + 2] = 255 - d[i + 2];
+      }
+      ctx.putImageData(imageData, 0, 0);
+      canvas.style.filter = "";
+      canvas.style.webkitFilter = "";
     }
-    ctx.putImageData(imageData, 0, 0);
+  } catch (e) {
+    // canvas tainted (cross-origin) - CSS filter روی canvas باقی میمونه
   }
 }
 
