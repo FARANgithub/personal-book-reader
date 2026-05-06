@@ -8,6 +8,7 @@ let rendering = false;
 let scrollMode = true;
 let currentBook = null;
 let currentScale = 1.5;
+let pageObserver = null;
 
 // --- سایدبار toggle ---
 function openSidebar() {
@@ -69,11 +70,11 @@ function jumpToPage(pageNum) {
   if (!currentPdf) return;
   const target = Math.max(1, Math.min(pageNum, totalPages));
   if (scrollMode) {
-    const canvas = document.querySelector(
-      `#reader canvas[data-page="${target}"]`,
+    const wrapper = document.querySelector(
+      `#reader .page-wrapper[data-page="${target}"]`,
     );
-    if (canvas) {
-      canvas.scrollIntoView({ block: "start" });
+    if (wrapper) {
+      wrapper.scrollIntoView({ block: "start" });
       currentPage = target;
       document.getElementById("pageInfo").textContent =
         `صفحه ${target} از ${totalPages}`;
@@ -119,7 +120,7 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
     btn.classList.add("active");
     currentFilter = themeFilters[btn.dataset.theme];
     // روی همه canvas های موجود اعمال کن
-    document.querySelectorAll("#reader canvas").forEach((c) => {
+    document.querySelectorAll("#reader .page-wrapper canvas").forEach((c) => {
       c.style.filter = currentFilter;
     });
   });
@@ -136,7 +137,7 @@ function applyZoom(delta) {
     Math.round(currentScale * 100) + "%";
   if (scrollMode) {
     const page = getVisiblePage();
-    renderAllPages(page);
+    resetScrollRender(page);
   } else {
     renderPage(currentPage);
   }
@@ -243,56 +244,112 @@ function renderPage(pageNum) {
 function renderAllPages(scrollToPage) {
   const reader = document.getElementById("reader");
   reader.innerHTML = "";
+  if (pageObserver) {
+    pageObserver.disconnect();
+    pageObserver = null;
+  }
+
   document.getElementById("pageInfo").textContent =
     `صفحه ${scrollToPage} از ${totalPages}`;
   document.getElementById("prevBtn").disabled = true;
   document.getElementById("nextBtn").disabled = true;
 
-  for (let i = 1; i <= totalPages; i++) {
-    currentPdf.getPage(i).then((page) => {
-      const scale = currentScale;
-      const viewport = page.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-      canvas.dataset.page = i;
-      page
-        .render({ canvasContext: canvas.getContext("2d"), viewport })
-        .promise.then(() => {
-          if (i === scrollToPage) {
-            canvas.scrollIntoView({ block: "start" });
-          }
-        });
-      canvas.style.filter = currentFilter;
-      // درج canvas ها به ترتیب شماره صفحه
-      const existing = reader.querySelectorAll("canvas");
-      let inserted = false;
-      for (const c of existing) {
-        if (parseInt(c.dataset.page) > i) {
-          reader.insertBefore(canvas, c);
-          inserted = true;
-          break;
-        }
-      }
-      if (!inserted) reader.appendChild(canvas);
-    });
+  // ابتدا یه صفحه رو بگیر تا ارتفاع تخمینی داشته باشیم
+  currentPdf.getPage(1).then((p) => {
+    const vp = p.getViewport({ scale: currentScale });
+
+    for (let i = 1; i <= totalPages; i++) {
+      const wrap = document.createElement("div");
+      wrap.className = "page-wrapper";
+      wrap.dataset.page = i;
+      wrap.dataset.rendered = "false";
+      wrap.style.minHeight = vp.height + "px";
+      reader.appendChild(wrap);
+    }
+
+    setupPageObserver();
+
+    // اسکرول به صفحه هدف
+    const targetWrap = reader.querySelector(
+      `.page-wrapper[data-page="${scrollToPage}"]`,
+    );
+    if (targetWrap)
+      setTimeout(() => targetWrap.scrollIntoView({ block: "start" }), 50);
+  });
+}
+
+function setupPageObserver() {
+  if (pageObserver) {
+    pageObserver.disconnect();
   }
+  pageObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && entry.target.dataset.rendered === "false") {
+          entry.target.dataset.rendered = "loading";
+          renderPageInWrapper(
+            parseInt(entry.target.dataset.page),
+            entry.target,
+          );
+        }
+      });
+    },
+    { root: document.getElementById("main"), rootMargin: "400px" },
+  );
+  document
+    .querySelectorAll("#reader .page-wrapper")
+    .forEach((w) => pageObserver.observe(w));
+}
+
+function resetScrollRender(scrollToPage) {
+  if (pageObserver) {
+    pageObserver.disconnect();
+    pageObserver = null;
+  }
+  document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+    w.dataset.rendered = "false";
+    w.innerHTML = "";
+  });
+  setupPageObserver();
+  const target = document.querySelector(
+    `#reader .page-wrapper[data-page="${scrollToPage}"]`,
+  );
+  if (target) target.scrollIntoView({ block: "start" });
+}
+
+function renderPageInWrapper(pageNum, wrapper) {
+  currentPdf.getPage(pageNum).then((page) => {
+    if (wrapper.dataset.rendered === "done") return;
+    const viewport = page.getViewport({ scale: currentScale });
+    const canvas = document.createElement("canvas");
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    canvas.dataset.page = pageNum;
+    canvas.style.filter = currentFilter;
+    wrapper.style.minHeight = "";
+    wrapper.innerHTML = "";
+    wrapper.appendChild(canvas);
+    wrapper.dataset.rendered = "done";
+    page.render({ canvasContext: canvas.getContext("2d"), viewport });
+  });
 }
 
 function getVisiblePage() {
   const main = document.getElementById("main");
   const mainTop = main.getBoundingClientRect().top;
-  const canvases = document.getElementById("reader").querySelectorAll("canvas");
+  const wrappers = document
+    .getElementById("reader")
+    .querySelectorAll(".page-wrapper");
   let closest = 1;
   let minDist = Infinity;
-  canvases.forEach((c) => {
-    const dist = Math.abs(c.getBoundingClientRect().top - mainTop);
+  wrappers.forEach((w) => {
+    const dist = Math.abs(w.getBoundingClientRect().top - mainTop);
     if (dist < minDist) {
       minDist = dist;
-      closest = parseInt(c.dataset.page);
+      closest = parseInt(w.dataset.page);
     }
   });
-  return closest;
+  return closest || 1;
 }
 
 let lastScrollY = 0;
@@ -349,3 +406,61 @@ document.getElementById("nextBtn").addEventListener("click", () => {
     renderPage(currentPage);
   }
 });
+
+// --- پینچ زوم روی موبایل ---
+let pinchStartDist = null;
+let pinchStartScale = 1;
+
+document.getElementById("reader").addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length === 2) {
+      pinchStartDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY,
+      );
+      pinchStartScale = currentScale;
+    }
+  },
+  { passive: true },
+);
+
+document.getElementById("reader").addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length === 2 && pinchStartDist) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY,
+      );
+      const newScale = Math.min(
+        4,
+        Math.max(
+          0.5,
+          Math.round(((pinchStartScale * dist) / pinchStartDist) * 4) / 4,
+        ),
+      );
+      if (newScale !== currentScale) {
+        currentScale = newScale;
+        document.getElementById("zoomInfo").textContent =
+          Math.round(currentScale * 100) + "%";
+      }
+    }
+  },
+  { passive: true },
+);
+
+document.getElementById("reader").addEventListener(
+  "touchend",
+  (e) => {
+    if (e.touches.length < 2 && pinchStartDist) {
+      pinchStartDist = null;
+      if (scrollMode) {
+        resetScrollRender(getVisiblePage());
+      } else {
+        renderPage(currentPage);
+      }
+    }
+  },
+  { passive: true },
+);
