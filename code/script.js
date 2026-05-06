@@ -50,12 +50,8 @@ async function loadUserData() {
 }
 
 function showUserBadge(name) {
-  let badge = document.getElementById("userBadge");
-  if (!badge) {
-    badge = document.createElement("div");
-    badge.id = "userBadge";
-    document.body.appendChild(badge);
-  }
+  const badge = document.getElementById("userBadge");
+  if (!badge) return;
   badge.textContent = name;
   badge.title = "خروج از پروفایل";
   badge.onclick = () => {

@@ -540,24 +540,21 @@ body {
 
 /* ---- نشان کاربر ---- */
 #userBadge {
-  position: fixed;
-  bottom: 14px;
-  right: 14px;
   background: #1e1e2e;
-  border: 1px solid #a8a9f0;
+  border: 1px solid #2a2a38;
   color: #a8a9f0;
-  padding: 6px 14px;
-  border-radius: 20px;
+  padding: 7px 14px;
+  border-radius: 8px;
   font-size: 0.82rem;
   cursor: pointer;
-  z-index: 300;
+  text-align: center;
   transition: background 0.2s;
 }
 #userBadge:hover {
   background: #2d2d6b;
 }
 #userBadge.badge-hidden {
-  opacity: 0;
+  opacity: 0.3;
   pointer-events: none;
   transition: opacity 0.2s;
 }
