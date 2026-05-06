@@ -229,6 +229,10 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
                 all_data[username]["bookmarks"] = incoming["bookmarks"]
             if "status" in incoming:
                 all_data[username]["status"] = incoming["status"]
+            if "reviews" in incoming:
+                all_data[username]["reviews"] = incoming["reviews"]
+            if "lastOpened" in incoming:
+                all_data[username]["lastOpened"] = incoming["lastOpened"]
             save_userdata(all_data)
             resp = b'{"ok":true}'
             self.send_response(200)
@@ -327,10 +331,40 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.send_books_list()
         elif path == "/api/userdata":
             self.send_userdata()
+        elif path == "/api/reviews":
+            self.send_all_reviews()
         elif path == "/api/debug":
             self.send_debug()
         else:
             self.send_error(404)
+
+    def send_all_reviews(self):
+        username = self.get_current_user()
+        if not username:
+            self.send_response(401); self.end_headers(); return
+        try:
+            all_data = load_userdata()
+            reviews = {}  # bookName -> [{user, rating, text}]
+            for user, udata in all_data.items():
+                if not isinstance(udata, dict):
+                    continue
+                for book, review in udata.get("reviews", {}).items():
+                    if book not in reviews:
+                        reviews[book] = []
+                    reviews[book].append({
+                        "user": user,
+                        "rating": review.get("rating", 0),
+                        "text": review.get("text", ""),
+                    })
+            resp = json.dumps(reviews, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"REVIEWS ERROR: {e}")
+            self.send_error(500)
 
     def send_debug(self):
         info = {

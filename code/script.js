@@ -26,7 +26,7 @@ document
 document.getElementById("overlay").addEventListener("click", closeSidebar);
 
 // --- داده‌های کاربر ---
-let userData = { bookmarks: {}, status: {} };
+let userData = { bookmarks: {}, status: {}, reviews: {}, lastOpened: {} };
 let currentUsername = "";
 
 async function loadUserData() {
@@ -36,6 +36,8 @@ async function loadUserData() {
       const data = await res.json();
       userData.bookmarks = data.bookmarks || {};
       userData.status = data.status || {};
+      userData.reviews = data.reviews || {};
+      userData.lastOpened = data.lastOpened || {};
       currentUsername = data.username || "";
       showUserBadge(currentUsername);
     }
@@ -66,6 +68,8 @@ function persistUserData() {
       body: JSON.stringify({
         bookmarks: userData.bookmarks,
         status: userData.status,
+        reviews: userData.reviews,
+        lastOpened: userData.lastOpened,
       }),
     });
   }, 500);
@@ -74,6 +78,105 @@ function persistUserData() {
 // --- بوک‌مارک ---
 function getBookmarks() {
   return userData.bookmarks;
+}
+
+// --- نظر و نمره (reviews) ---
+let allReviews = {}; // bookName -> [{user, rating, text}]
+
+async function loadAllReviews() {
+  try {
+    const res = await fetch("/api/reviews");
+    if (res.ok) allReviews = await res.json();
+  } catch (e) {}
+}
+
+function starsHtml(rating) {
+  return [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<span class="rev-star${n <= rating ? " filled" : ""}">${n <= rating ? "★" : "☆"}</span>`,
+    )
+    .join("");
+}
+
+function renderOtherReviews(container, bookName) {
+  container.innerHTML = "";
+  const reviews = (allReviews[bookName] || []).filter(
+    (r) => r.user !== currentUsername,
+  );
+  if (reviews.length === 0) {
+    container.innerHTML = '<div class="no-review">بقیه هنوز نظری ندادن</div>';
+    return;
+  }
+  reviews.forEach((r) => {
+    const item = document.createElement("div");
+    item.className = "review-item";
+    item.innerHTML = `<span class="review-user">${r.user}</span><span class="review-stars">${starsHtml(r.rating)}</span>${r.text ? `<p class="review-comment">${r.text}</p>` : ""}`;
+    container.appendChild(item);
+  });
+}
+
+function buildReviewPanel(book, li) {
+  const panel = document.createElement("div");
+  panel.className = "review-panel";
+  panel.addEventListener("click", (e) => e.stopPropagation());
+
+  const myReview = userData.reviews[book.name] || { rating: 0, text: "" };
+
+  // ستاره‌های قابل انتخاب
+  const starsEl = document.createElement("div");
+  starsEl.className = "stars-input";
+  let selectedRating = myReview.rating;
+  [1, 2, 3, 4, 5].forEach((n) => {
+    const s = document.createElement("span");
+    s.className = "star-btn" + (n <= selectedRating ? " active" : "");
+    s.textContent = "★";
+    s.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectedRating = n;
+      starsEl
+        .querySelectorAll(".star-btn")
+        .forEach((b, i) => b.classList.toggle("active", i < n));
+    });
+    starsEl.appendChild(s);
+  });
+
+  const textarea = document.createElement("textarea");
+  textarea.className = "review-text";
+  textarea.placeholder = "نظرت رو بنویس...";
+  textarea.value = myReview.text;
+  textarea.rows = 2;
+
+  const saveBtn = document.createElement("button");
+  saveBtn.className = "review-save-btn";
+  saveBtn.textContent = "ذخیره";
+  saveBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    userData.reviews[book.name] = {
+      rating: selectedRating,
+      text: textarea.value.trim(),
+    };
+    persistUserData();
+    await loadAllReviews();
+    renderOtherReviews(othersEl, book.name);
+    saveBtn.textContent = "✓ ذخیره شد";
+    setTimeout(() => (saveBtn.textContent = "ذخیره"), 2000);
+  });
+
+  const mySection = document.createElement("div");
+  mySection.className = "review-mine";
+  mySection.appendChild(starsEl);
+  mySection.appendChild(textarea);
+  mySection.appendChild(saveBtn);
+  panel.appendChild(mySection);
+
+  // نظرات بقیه
+  const othersEl = document.createElement("div");
+  othersEl.className = "reviews-others";
+  renderOtherReviews(othersEl, book.name);
+  panel.appendChild(othersEl);
+
+  return panel;
 }
 
 function saveBookmark() {
@@ -330,6 +433,7 @@ document
 
 // بارگذاری داده کاربر و سپس کتاب‌ها
 loadUserData().then(() => {
+  loadAllReviews(); // موازی، غیر blocking
   fetch("/api/books")
     .then((res) => res.json())
     .then((books) => {
@@ -338,6 +442,12 @@ loadUserData().then(() => {
         list.innerHTML = "<li>هیچ کتابی پیدا نشد</li>";
         return;
       }
+      // مرتب کن: آخرین باز شده اول
+      books.sort((a, b) => {
+        const ta = userData.lastOpened[a.name] || 0;
+        const tb = userData.lastOpened[b.name] || 0;
+        return tb - ta;
+      });
       books.forEach((book) => {
         const li = buildBookItem(book);
         list.appendChild(li);
@@ -397,6 +507,23 @@ function buildBookItem(book) {
     actions.appendChild(btn);
   });
 
+  // دکمه نمره و نظر
+  const reviewBtn = document.createElement("button");
+  reviewBtn.className = "status-btn";
+  reviewBtn.title = "نمره و نظر";
+  reviewBtn.textContent = "⭐";
+  reviewBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const existing = li.querySelector(".review-panel");
+    if (existing) {
+      existing.remove();
+      return;
+    }
+    const panel = buildReviewPanel(book, li);
+    li.appendChild(panel);
+  });
+  actions.appendChild(reviewBtn);
+
   li.appendChild(actions);
   li.addEventListener("click", () =>
     loadBook(book.url || book.name || book, book.name || book, li),
@@ -414,6 +541,10 @@ function refreshBookItem(li, book) {
 }
 
 function loadBook(bookUrl, filename, liEl) {
+  // آخرین باز شده رو ذخیره کن
+  userData.lastOpened[filename] = Date.now();
+  persistUserData();
+
   document
     .querySelectorAll("#bookList li")
     .forEach((l) => l.classList.remove("active"));

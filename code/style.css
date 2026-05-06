@@ -171,6 +171,119 @@ body {
   color: #ffb74d;
 }
 
+/* ---- پنل نظر و نمره ---- */
+.review-panel {
+  border-top: 1px solid #2a2a38;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stars-input {
+  display: flex;
+  gap: 3px;
+  direction: ltr;
+}
+.star-btn {
+  font-size: 1.3rem;
+  cursor: pointer;
+  color: #555;
+  line-height: 1;
+  transition:
+    color 0.1s,
+    transform 0.1s;
+  user-select: none;
+}
+.star-btn.active {
+  color: #f5a623;
+}
+.star-btn:hover {
+  transform: scale(1.25);
+}
+
+.review-text {
+  width: 100%;
+  background: #1a1a26;
+  border: 1px solid #2a2a38;
+  color: #e0e0e0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  resize: none;
+  direction: rtl;
+  font-family: inherit;
+}
+.review-text:focus {
+  outline: none;
+  border-color: #a8a9f0;
+}
+
+.review-save-btn {
+  align-self: flex-end;
+  background: #2d2d6b;
+  border: 1px solid #a8a9f0;
+  color: #a8a9f0;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.review-save-btn:hover {
+  background: #3a3a8a;
+}
+
+.reviews-others {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.review-item {
+  background: #161620;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.review-user {
+  font-weight: 600;
+  color: #a8a9f0;
+}
+.review-stars {
+  direction: ltr;
+  white-space: nowrap;
+}
+.rev-star {
+  color: #555;
+  font-size: 0.85rem;
+}
+.rev-star.filled {
+  color: #f5a623;
+}
+.review-comment {
+  width: 100%;
+  color: #bbb;
+  line-height: 1.4;
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+.no-review {
+  color: #555;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 2px 0;
+}
+
 /* ---- نشان کاربر ---- */
 #userBadge {
   position: fixed;
