@@ -188,22 +188,58 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
 // --- زوم ---
 function applyZoom(delta) {
   if (!currentPdf) return;
+
+  // موقعیت دقیق صفحه visible قبل از zoom
+  const main = document.getElementById("main");
+  const anchorPage = getVisiblePage();
+  const anchorWrapper = document.querySelector(
+    `#reader .page-wrapper[data-page="${anchorPage}"]`,
+  );
+  const anchorOffset = anchorWrapper
+    ? anchorWrapper.getBoundingClientRect().top -
+      main.getBoundingClientRect().top
+    : 0;
+  const prevScale = currentScale;
+
   currentScale = Math.min(
     4,
     Math.max(0.5, Math.round((currentScale + delta) * 10) / 10),
   );
   document.getElementById("zoomInfo").textContent =
     Math.round(currentScale * 100) + "%";
+
   if (scrollMode) {
-    // بدون scroll - فقط re-render صفحات visible
-    currentPdf.getPage(1).then((p) => {
-      const newHeight = p.getViewport({ scale: currentScale }).height;
-      document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
-        if (w.dataset.rendered !== "done") {
-          w.style.minHeight = newHeight + "px";
+    if (pageObserver) {
+      pageObserver.disconnect();
+      pageObserver = null;
+    }
+    document.querySelectorAll("#reader .page-wrapper").forEach((w) => {
+      if (w.dataset.rendered === "done") {
+        // scale موجود canvas رو بدون re-render تنظیم کن
+        const canvas = w.querySelector("canvas");
+        if (canvas) {
+          const ratio = currentScale / prevScale;
+          const newW = parseFloat(canvas.style.width) * ratio;
+          const newH = parseFloat(canvas.style.height) * ratio;
+          canvas.style.width = newW + "px";
+          canvas.style.height = newH + "px";
         }
-      });
+      } else {
+        // ارتفاع placeholder رو proportional تنظیم کن
+        const mh = parseFloat(w.style.minHeight) || 0;
+        if (mh) w.style.minHeight = (mh * currentScale) / prevScale + "px";
+      }
     });
+
+    // scroll رو تنظیم کن تا همون صفحه تو همون نقطه بمونه
+    if (anchorWrapper) {
+      const newTop =
+        anchorWrapper.getBoundingClientRect().top -
+        main.getBoundingClientRect().top;
+      main.scrollTop += newTop - anchorOffset;
+    }
+
+    // re-render صفحات visible با کیفیت جدید
     if (pageObserver) {
       pageObserver.disconnect();
       pageObserver = null;
@@ -213,6 +249,16 @@ function applyZoom(delta) {
       w.innerHTML = "";
     });
     setupPageObserver();
+
+    // بعد از re-render، scroll رو دوباره تنظیم کن
+    requestAnimationFrame(() => {
+      if (anchorWrapper) {
+        const newTop =
+          anchorWrapper.getBoundingClientRect().top -
+          main.getBoundingClientRect().top;
+        main.scrollTop += newTop - anchorOffset;
+      }
+    });
   } else {
     renderPage(currentPage);
   }
@@ -608,9 +654,12 @@ document.getElementById("reader").addEventListener(
   "touchend",
   (e) => {
     if (e.touches.length < 2 && pinchStartDist) {
+      const delta = currentScale - pinchStartScale;
       pinchStartDist = null;
       if (scrollMode) {
-        resetScrollRender(getVisiblePage());
+        // از applyZoom استفاده کن تا scroll ثابت بمونه
+        currentScale = pinchStartScale; // برگرد به scale قبلی
+        applyZoom(delta); // و با delta اعمال کن
       } else {
         renderPage(currentPage);
       }
