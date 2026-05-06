@@ -1,42 +1,6 @@
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-// --- قفل ---
-async function tryUnlock() {
-  const val = document.getElementById("passwordInput").value;
-  try {
-    const resp = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: val }),
-    });
-    if (resp.ok) {
-      const data = await resp.json();
-      sessionStorage.setItem("authToken", data.token);
-      document.getElementById("lockScreen").style.display = "none";
-    } else {
-      const err = document.getElementById("lockError");
-      err.textContent = "رمز اشتباهه دوباره امتحان کن";
-      document.getElementById("passwordInput").value = "";
-      document.getElementById("passwordInput").focus();
-      setTimeout(() => (err.textContent = ""), 2500);
-    }
-  } catch (e) {
-    const err = document.getElementById("lockError");
-    err.textContent = "خطا در اتصال به سرور";
-    setTimeout(() => (err.textContent = ""), 2500);
-  }
-}
-
-if (sessionStorage.getItem("authToken")) {
-  document.getElementById("lockScreen").style.display = "none";
-}
-
-document.getElementById("unlockBtn").addEventListener("click", tryUnlock);
-document.getElementById("passwordInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") tryUnlock();
-});
-
 let currentPdf = null;
 let currentPage = 1;
 let totalPages = 0;
@@ -186,11 +150,7 @@ document
   .addEventListener("click", () => applyZoom(-0.25));
 
 // بارگذاری لیست کتاب‌ها از سرور
-fetch("/api/books", {
-  headers: {
-    Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}`,
-  },
-})
+fetch("/api/books")
   .then((res) => res.json())
   .then((books) => {
     const list = document.getElementById("bookList");
