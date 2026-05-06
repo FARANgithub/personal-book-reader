@@ -11,7 +11,7 @@ SITE_PASSWORD_HASH = "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54b
 VALID_SESSIONS: dict = {}  # token -> username or None
 
 USERS = [
-    {"name": "مامان",  "avatar": "avatar-maman.jpg"},
+    {"name": "فاطمه",  "avatar": "avatar-maman.jpg"},
     {"name": "فرانک", "avatar": "avatar-faranak.jpg"},
     {"name": "فرناز", "avatar": "avatar-farnaz.jpg"},
     {"name": "مریم",  "avatar": "avatar-maryam.jpg"},
