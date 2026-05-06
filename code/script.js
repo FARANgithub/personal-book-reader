@@ -196,7 +196,11 @@ function loadBook(bookUrl, filename, liEl) {
   const url = bookUrl.startsWith("http")
     ? bookUrl
     : "/books/" + encodeURIComponent(bookUrl);
-  pdfjsLib.getDocument(url).promise.then((pdf) => {
+  pdfjsLib.getDocument({
+    url,
+    cMapUrl: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/",
+    cMapPacked: true,
+  }).promise.then((pdf) => {
     currentPdf = pdf;
     currentBook = filename;
     totalPages = pdf.numPages;
@@ -218,12 +222,14 @@ function renderPage(pageNum) {
   rendering = true;
 
   currentPdf.getPage(pageNum).then((page) => {
-    const scale = currentScale;
-    const viewport = page.getViewport({ scale });
+    const dpr = window.devicePixelRatio || 1;
+    const viewport = page.getViewport({ scale: currentScale * dpr });
 
     const canvas = document.createElement("canvas");
     canvas.height = viewport.height;
     canvas.width = viewport.width;
+    canvas.style.width = Math.floor(viewport.width / dpr) + "px";
+    canvas.style.height = Math.floor(viewport.height / dpr) + "px";
     page
       .render({ canvasContext: canvas.getContext("2d"), viewport })
       .promise.then(() => {
@@ -320,10 +326,14 @@ function resetScrollRender(scrollToPage) {
 function renderPageInWrapper(pageNum, wrapper) {
   currentPdf.getPage(pageNum).then((page) => {
     if (wrapper.dataset.rendered === "done") return;
-    const viewport = page.getViewport({ scale: currentScale });
+    const dpr = window.devicePixelRatio || 1;
+    const viewport = page.getViewport({ scale: currentScale * dpr });
     const canvas = document.createElement("canvas");
     canvas.height = viewport.height;
     canvas.width = viewport.width;
+    canvas.style.width = Math.floor(viewport.width / dpr) + "px";
+    canvas.style.height = Math.floor(viewport.height / dpr) + "px";
+    canvas.style.maxWidth = "100%";
     canvas.dataset.page = pageNum;
     canvas.style.filter = currentFilter;
     wrapper.style.minHeight = "";
@@ -353,6 +363,23 @@ function getVisiblePage() {
 }
 
 let lastScrollY = 0;
+let toolbarHideTimer = null;
+
+function showToolbar() {
+  const toolbar = document.getElementById("toolbar");
+  const menuBtn = document.getElementById("menuBtn");
+  toolbar.classList.remove("toolbar-hidden");
+  menuBtn.classList.remove("toolbar-hidden");
+  clearTimeout(toolbarHideTimer);
+  toolbarHideTimer = setTimeout(() => {
+    toolbar.classList.add("toolbar-hidden");
+    menuBtn.classList.add("toolbar-hidden");
+  }, 3000);
+}
+
+document.getElementById("main").addEventListener("click", (e) => {
+  if (!e.target.closest("#toolbar")) showToolbar();
+});
 
 document.getElementById("main").addEventListener("scroll", () => {
   const main = document.getElementById("main");
@@ -363,9 +390,9 @@ document.getElementById("main").addEventListener("scroll", () => {
   if (currentScrollY > lastScrollY + 8) {
     toolbar.classList.add("toolbar-hidden");
     menuBtn.classList.add("toolbar-hidden");
+    clearTimeout(toolbarHideTimer);
   } else if (currentScrollY < lastScrollY - 8) {
-    toolbar.classList.remove("toolbar-hidden");
-    menuBtn.classList.remove("toolbar-hidden");
+    showToolbar();
   }
   lastScrollY = currentScrollY;
 
