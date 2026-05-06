@@ -158,8 +158,72 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.handle_select_user()
         elif parsed.path == "/api/userdata":
             self.handle_save_userdata()
+        elif parsed.path == "/api/report":
+            self.handle_report()
+        elif parsed.path == "/api/request":
+            self.handle_request()
         else:
             self.send_error(404)
+
+    def handle_report(self):
+        username = self.get_current_user()
+        if not username:
+            self.send_response(401); self.end_headers(); return
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        try:
+            incoming = json.loads(body)
+        except Exception:
+            self.send_error(400); return
+        book = str(incoming.get("book", ""))[:200]
+        text = str(incoming.get("text", ""))[:1000]
+        if not text:
+            self.send_error(400); return
+        try:
+            all_data = load_userdata()
+            if "_reports" not in all_data:
+                all_data["_reports"] = []
+            all_data["_reports"].append({"from": username, "book": book, "text": text})
+            save_userdata(all_data)
+            resp = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"REPORT ERROR: {e}")
+            self.send_error(500)
+
+    def handle_request(self):
+        username = self.get_current_user()
+        if not username:
+            self.send_response(401); self.end_headers(); return
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        try:
+            incoming = json.loads(body)
+        except Exception:
+            self.send_error(400); return
+        title = str(incoming.get("title", ""))[:200]
+        author = str(incoming.get("author", ""))[:200]
+        if not title or not author:
+            self.send_error(400); return
+        try:
+            all_data = load_userdata()
+            if "_requests" not in all_data:
+                all_data["_requests"] = []
+            all_data["_requests"].append({"from": username, "title": title, "author": author})
+            save_userdata(all_data)
+            resp = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"REQUEST ERROR: {e}")
+            self.send_error(500)
 
     def handle_login(self):
         length = int(self.headers.get("Content-Length", 0))
@@ -333,6 +397,8 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.send_userdata()
         elif path == "/api/reviews":
             self.send_all_reviews()
+        elif path == "/api/admin-data":
+            self.send_admin_data()
         elif path == "/api/debug":
             self.send_debug()
         else:
@@ -364,6 +430,25 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(resp)
         except Exception as e:
             print(f"REVIEWS ERROR: {e}")
+            self.send_error(500)
+
+    def send_admin_data(self):
+        username = self.get_current_user()
+        if username != "فرانک":
+            self.send_response(403); self.end_headers(); return
+        try:
+            all_data = load_userdata()
+            resp = json.dumps({
+                "reports": all_data.get("_reports", []),
+                "requests": all_data.get("_requests", []),
+            }, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        except Exception as e:
+            print(f"ADMIN DATA ERROR: {e}")
             self.send_error(500)
 
     def send_debug(self):

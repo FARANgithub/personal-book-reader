@@ -15,6 +15,12 @@
         </div>
         <input type="search" id="searchInput" placeholder="جستجوی کتاب..." />
         <ul id="bookList"></ul>
+        <div id="sidebarFooter">
+          <button id="requestBookBtn">📬 درخواست کتاب</button>
+          <button id="adminBtn" style="display: none">
+            🔔 پیام‌های ادمین <span id="adminBadge"></span>
+          </button>
+        </div>
       </aside>
 
       <div id="overlay"></div>
@@ -22,7 +28,11 @@
       <button id="menuBtn">☰ کتاب‌ها</button>
 
       <main id="main">
-        <img id="tree-gif" src="https://pub-c9dd8d25ec794cd8a9975ff506dc2438.r2.dev/tree.gif" alt="" />
+        <img
+          id="tree-gif"
+          src="https://pub-c9dd8d25ec794cd8a9975ff506dc2438.r2.dev/tree.gif"
+          alt=""
+        />
         <div id="welcome">
           <div id="welcome-inner">
             <div id="welcome-icon">
@@ -97,5 +107,51 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="script.js"></script>
+
+    <!-- مودال گزارش مشکل -->
+    <div id="reportModal" class="modal-backdrop" style="display: none">
+      <div class="modal-box">
+        <h3>⚠ گزارش مشکل</h3>
+        <p class="modal-book-name" id="reportBookName"></p>
+        <textarea
+          id="reportText"
+          placeholder="مشکل رو توضیح بده..."
+          rows="4"
+        ></textarea>
+        <div class="modal-actions">
+          <button class="modal-cancel" id="reportCancel">لغو</button>
+          <button class="modal-submit" id="reportSubmit">ارسال گزارش</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال درخواست کتاب -->
+    <div id="requestModal" class="modal-backdrop" style="display: none">
+      <div class="modal-box">
+        <h3>📬 درخواست کتاب</h3>
+        <input id="reqTitle" type="text" placeholder="اسم کتاب (الزامی)" />
+        <input id="reqAuthor" type="text" placeholder="اسم نویسنده (الزامی)" />
+        <div class="modal-actions">
+          <button class="modal-cancel" id="requestCancel">لغو</button>
+          <button class="modal-submit" id="requestSubmit">ارسال درخواست</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- پنل ادمین (فقط فرانک) -->
+    <div id="adminModal" class="modal-backdrop" style="display: none">
+      <div class="modal-box modal-wide">
+        <h3>📋 پنل ادمین</h3>
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-tab="reports">گزارش‌ها</button>
+          <button class="admin-tab" data-tab="requests">درخواست‌ها</button>
+        </div>
+        <div id="adminReports" class="admin-panel"></div>
+        <div id="adminRequests" class="admin-panel" style="display: none"></div>
+        <button class="modal-cancel" id="adminClose" style="margin-top: 12px">
+          بستن
+        </button>
+      </div>
+    </div>
   </body>
 </html>

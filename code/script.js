@@ -40,6 +40,11 @@ async function loadUserData() {
       userData.lastOpened = data.lastOpened || {};
       currentUsername = data.username || "";
       showUserBadge(currentUsername);
+      // دکمه ادمین فقط برای فرانک
+      if (currentUsername === "فرانک") {
+        document.getElementById("adminBtn").style.display = "";
+        loadAdminPanel();
+      }
     }
   } catch (e) {}
 }
@@ -539,36 +544,45 @@ function buildBookItem(book) {
   const actions = document.createElement("div");
   actions.className = "book-actions";
 
-  const statuses = [
-    { key: "read", icon: "✓", label: "خواندم" },
-    { key: "want", icon: "📋", label: "می‌خوام بخونم" },
-  ];
-  statuses.forEach(({ key, icon, label }) => {
-    const btn = document.createElement("button");
-    btn.className = "status-btn";
-    btn.dataset.status = key;
-    btn.title = label;
-    btn.textContent = icon;
-    if (userData.status[book.name] === key) btn.classList.add("active");
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const current = userData.status[book.name];
-      if (current === key) {
-        delete userData.status[book.name];
-      } else {
-        userData.status[book.name] = key;
-      }
-      persistUserData();
-      refreshBookItem(li, book);
-    });
-    actions.appendChild(btn);
+  // ✓ خوندم
+  const readBtn = document.createElement("button");
+  readBtn.className = "status-btn";
+  readBtn.dataset.status = "read";
+  readBtn.innerHTML =
+    "<span class='btn-icon'>✓</span><span class='btn-label'>خوندم</span>";
+  if (userData.status[book.name] === "read") readBtn.classList.add("active");
+  readBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const cur = userData.status[book.name];
+    if (cur === "read") delete userData.status[book.name];
+    else userData.status[book.name] = "read";
+    persistUserData();
+    refreshBookItem(li, book);
   });
+  actions.appendChild(readBtn);
 
-  // دکمه نمره و نظر
+  // 📌 میخوام
+  const wantBtn = document.createElement("button");
+  wantBtn.className = "status-btn";
+  wantBtn.dataset.status = "want";
+  wantBtn.innerHTML =
+    "<span class='btn-icon'>📌</span><span class='btn-label'>میخوام</span>";
+  if (userData.status[book.name] === "want") wantBtn.classList.add("active");
+  wantBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const cur = userData.status[book.name];
+    if (cur === "want") delete userData.status[book.name];
+    else userData.status[book.name] = "want";
+    persistUserData();
+    refreshBookItem(li, book);
+  });
+  actions.appendChild(wantBtn);
+
+  // ⭐ نظر
   const reviewBtn = document.createElement("button");
   reviewBtn.className = "status-btn";
-  reviewBtn.title = "نمره و نظر";
-  reviewBtn.textContent = "⭐";
+  reviewBtn.innerHTML =
+    "<span class='btn-icon'>⭐</span><span class='btn-label'>نظر</span>";
   reviewBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     const existing = li.querySelector(".review-panel");
@@ -581,6 +595,17 @@ function buildBookItem(book) {
   });
   actions.appendChild(reviewBtn);
 
+  // ⚠ گزارش مشکل
+  const reportBtn = document.createElement("button");
+  reportBtn.className = "status-btn report-btn";
+  reportBtn.innerHTML =
+    "<span class='btn-icon'>⚠</span><span class='btn-label'>گزارش</span>";
+  reportBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openReportModal(displayName);
+  });
+  actions.appendChild(reportBtn);
+
   li.appendChild(actions);
   li.addEventListener("click", () =>
     loadBook(book.url || book.name || book, book.name || book, li),
@@ -592,10 +617,151 @@ function buildBookItem(book) {
 function refreshBookItem(li, book) {
   const s = userData.status[book.name];
   li.dataset.status = s || "";
-  li.querySelectorAll(".status-btn").forEach((btn) => {
+  li.querySelectorAll(".status-btn[data-status]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.status === s);
   });
 }
+
+// ---- گزارش مشکل ----
+let reportBookName = "";
+function openReportModal(bookName) {
+  reportBookName = bookName;
+  document.getElementById("reportBookName").textContent = bookName;
+  document.getElementById("reportText").value = "";
+  document.getElementById("reportModal").style.display = "flex";
+}
+document.getElementById("reportCancel").addEventListener("click", () => {
+  document.getElementById("reportModal").style.display = "none";
+});
+document.getElementById("reportSubmit").addEventListener("click", async () => {
+  const text = document.getElementById("reportText").value.trim();
+  if (!text) {
+    document.getElementById("reportText").focus();
+    return;
+  }
+  await fetch("/api/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ book: reportBookName, text, from: currentUsername }),
+  });
+  document.getElementById("reportModal").style.display = "none";
+  showToastMsg("گزارش ارسال شد ✓");
+});
+
+// ---- درخواست کتاب ----
+document.getElementById("requestBookBtn").addEventListener("click", () => {
+  document.getElementById("reqTitle").value = "";
+  document.getElementById("reqAuthor").value = "";
+  document.getElementById("requestModal").style.display = "flex";
+});
+document.getElementById("requestCancel").addEventListener("click", () => {
+  document.getElementById("requestModal").style.display = "none";
+});
+document.getElementById("requestSubmit").addEventListener("click", async () => {
+  const title = document.getElementById("reqTitle").value.trim();
+  const author = document.getElementById("reqAuthor").value.trim();
+  if (!title) {
+    document.getElementById("reqTitle").focus();
+    return;
+  }
+  if (!author) {
+    document.getElementById("reqAuthor").focus();
+    return;
+  }
+  await fetch("/api/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, author, from: currentUsername }),
+  });
+  document.getElementById("requestModal").style.display = "none";
+  showToastMsg("درخواست ارسال شد ✓");
+});
+
+// بستن مودال با کلیک روی backdrop
+document.getElementById("reportModal").addEventListener("click", (e) => {
+  if (e.target.id === "reportModal") e.target.style.display = "none";
+});
+document.getElementById("requestModal").addEventListener("click", (e) => {
+  if (e.target.id === "requestModal") e.target.style.display = "none";
+});
+document.getElementById("adminModal").addEventListener("click", (e) => {
+  if (e.target.id === "adminModal") e.target.style.display = "none";
+});
+
+function showToastMsg(msg) {
+  let toast = document.getElementById("toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toast";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+// ---- پنل ادمین (فقط فرانک) ----
+async function loadAdminPanel() {
+  const res = await fetch("/api/admin-data");
+  if (!res.ok) return;
+  const data = await res.json();
+
+  const reportsEl = document.getElementById("adminReports");
+  const requestsEl = document.getElementById("adminRequests");
+  reportsEl.innerHTML = "";
+  requestsEl.innerHTML = "";
+
+  const reports = data.reports || [];
+  const requests = data.requests || [];
+
+  // badge
+  const total = reports.length + requests.length;
+  const badge = document.getElementById("adminBadge");
+  badge.textContent = total > 0 ? total : "";
+
+  if (reports.length === 0) {
+    reportsEl.innerHTML = '<p class="admin-empty">گزارشی وجود نداره</p>';
+  } else {
+    reports.forEach((r) => {
+      const el = document.createElement("div");
+      el.className = "admin-item";
+      el.innerHTML = `<span class="admin-from">${r.from}</span><span class="admin-book">📖 ${r.book}</span><p class="admin-text">${r.text}</p>`;
+      reportsEl.appendChild(el);
+    });
+  }
+  if (requests.length === 0) {
+    requestsEl.innerHTML = '<p class="admin-empty">درخواستی وجود نداره</p>';
+  } else {
+    requests.forEach((r) => {
+      const el = document.createElement("div");
+      el.className = "admin-item";
+      el.innerHTML = `<span class="admin-from">${r.from}</span><span class="admin-book">📚 ${r.title} — ${r.author}</span>`;
+      requestsEl.appendChild(el);
+    });
+  }
+}
+
+document.getElementById("adminBtn").addEventListener("click", async () => {
+  await loadAdminPanel();
+  document.getElementById("adminModal").style.display = "flex";
+});
+document.getElementById("adminClose").addEventListener("click", () => {
+  document.getElementById("adminModal").style.display = "none";
+});
+
+// tab switching in admin
+document.querySelectorAll(".admin-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document
+      .querySelectorAll(".admin-tab")
+      .forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("adminReports").style.display =
+      tab.dataset.tab === "reports" ? "" : "none";
+    document.getElementById("adminRequests").style.display =
+      tab.dataset.tab === "requests" ? "" : "none";
+  });
+});
 
 function loadBook(bookUrl, filename, liEl) {
   // آخرین باز شده رو ذخیره کن

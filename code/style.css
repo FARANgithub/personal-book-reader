@@ -145,30 +145,247 @@ body {
 }
 
 .status-btn {
-  background: #2a2a38;
+  background: #1e1e2c;
   border: 1px solid #3a3a4a;
-  color: #888;
-  border-radius: 5px;
-  padding: 3px 8px;
-  font-size: 0.78rem;
+  color: #777;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 3px;
   transition:
     background 0.15s,
     color 0.15s;
+  white-space: nowrap;
 }
 .status-btn:hover {
-  background: #3a3a50;
+  background: #2a2a40;
   color: #ccc;
 }
+.btn-icon {
+  font-size: 0.8rem;
+}
+.btn-label {
+  font-size: 0.72rem;
+}
+
 .status-btn.active {
-  background: #2d4a2d;
+  background: #1e3a1e;
   border-color: #4caf50;
   color: #8bc34a;
 }
 .status-btn[data-status="want"].active {
-  background: #4a3a1a;
+  background: #3a2a0e;
   border-color: #ff9800;
   color: #ffb74d;
+}
+.report-btn {
+  border-color: #3a2a2a;
+  color: #664444;
+}
+.report-btn:hover {
+  background: #2a1a1a;
+  border-color: #cc4444;
+  color: #ff7777;
+}
+
+/* ---- footer سایدبار ---- */
+#sidebarFooter {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #2a2a38;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#requestBookBtn,
+#adminBtn {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid #2a2a38;
+  background: #1e1e28;
+  color: #a8a9f0;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: right;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+#requestBookBtn:hover,
+#adminBtn:hover {
+  background: #2a2a3a;
+  border-color: #a8a9f0;
+}
+#adminBadge {
+  display: inline-block;
+  background: #e94560;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  padding: 0 5px;
+  min-width: 16px;
+  text-align: center;
+  margin-right: 4px;
+}
+
+/* ---- مودال ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-box {
+  background: #16161e;
+  border: 1px solid #2a2a38;
+  border-radius: 14px;
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  direction: rtl;
+}
+.modal-wide {
+  max-width: 520px;
+}
+.modal-box h3 {
+  font-size: 1rem;
+  color: #e0e0ff;
+  margin: 0;
+}
+.modal-book-name {
+  font-size: 0.85rem;
+  color: #a8a9f0;
+  background: #1e1e2c;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0;
+}
+.modal-box input,
+.modal-box textarea {
+  width: 100%;
+  background: #1e1e2c;
+  border: 1px solid #2a2a38;
+  color: #e0e0e0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.88rem;
+  direction: rtl;
+  font-family: inherit;
+  resize: none;
+}
+.modal-box input:focus,
+.modal-box textarea:focus {
+  outline: none;
+  border-color: #a8a9f0;
+}
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+}
+.modal-submit {
+  background: #3d3d9e;
+  border: none;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modal-submit:hover {
+  background: #5050cc;
+}
+.modal-cancel {
+  background: #2a2a38;
+  border: 1px solid #3a3a4a;
+  color: #888;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.modal-cancel:hover {
+  background: #3a3a50;
+  color: #ccc;
+}
+
+/* ---- پنل ادمین ---- */
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #2a2a38;
+  padding-bottom: 8px;
+}
+.admin-tab {
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 0.88rem;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 6px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.admin-tab.active,
+.admin-tab:hover {
+  background: #2a2a38;
+  color: #a8a9f0;
+}
+.admin-panel {
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-item {
+  background: #1e1e28;
+  border: 1px solid #2a2a38;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.admin-from {
+  font-size: 0.78rem;
+  color: #a8a9f0;
+  font-weight: 600;
+}
+.admin-book {
+  font-size: 0.8rem;
+  color: #ccc;
+  flex: 1;
+}
+.admin-text {
+  width: 100%;
+  font-size: 0.78rem;
+  color: #999;
+  margin: 0;
+}
+.admin-empty {
+  color: #555;
+  font-size: 0.82rem;
+  text-align: center;
+  padding: 16px 0;
 }
 
 /* ---- پنل نظر و نمره ---- */
@@ -362,8 +579,13 @@ body {
   animation: sway 4s ease-in-out infinite;
 }
 @keyframes sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50%       { transform: rotate(3deg); }
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
 }
 #main::-webkit-scrollbar {
   width: 5px;
