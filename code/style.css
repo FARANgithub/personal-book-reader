@@ -6,7 +6,7 @@
 
 body {
   font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-  background: #0f0f13;
+  background: #000000;
   color: #e0e0e0;
   height: 100dvh;
   overflow: hidden;
@@ -382,9 +382,6 @@ body {
   height: auto;
   display: block;
   margin: 0 auto;
-  border-radius: 16px;
-  background: #000;
-  box-shadow: 0 0 0 12px #000;
 }
 @keyframes float {
   0%,
