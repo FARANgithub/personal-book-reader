@@ -1,9 +1,15 @@
+import hashlib
 import http.server
 import json
 import os
+import secrets
 import urllib.parse
 import urllib.request
 
+
+# SHA-256 of the site password (same hash as before)
+SITE_PASSWORD_HASH = "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54bf7c728"
+VALID_TOKENS: set = set()
 
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
@@ -35,6 +41,46 @@ def list_r2_books():
 
 
 class BookServerHandler(http.server.BaseHTTPRequestHandler):
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/login":
+            self.handle_login()
+        else:
+            self.send_error(404)
+
+    def handle_login(self):
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length)
+        try:
+            data = json.loads(body)
+            password = data.get("password", "")
+        except Exception:
+            self.send_error(400)
+            return
+        h = hashlib.sha256(password.encode("utf-8")).hexdigest()
+        if h == SITE_PASSWORD_HASH:
+            token = secrets.token_hex(32)
+            VALID_TOKENS.add(token)
+            resp = json.dumps({"token": token}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+        else:
+            resp = b'{"error":"wrong password"}'
+            self.send_response(401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+
+    def get_token(self):
+        auth = self.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            return auth[7:]
+        return ""
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -75,6 +121,15 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(response)
 
     def send_books_list(self):
+        token = self.get_token()
+        if not token or token not in VALID_TOKENS:
+            resp = b'{"error":"unauthorized"}'
+            self.send_response(401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+            return
         try:
             books = list_r2_books()
         except Exception as e:

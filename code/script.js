@@ -2,35 +2,33 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 // --- قفل ---
-const PASSWORD_HASH =
-  "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54bf7c728";
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 async function tryUnlock() {
   const val = document.getElementById("passwordInput").value;
-  const hash = await sha256(val);
-  if (hash === PASSWORD_HASH) {
-    sessionStorage.setItem("unlocked", "1");
-    document.getElementById("lockScreen").style.display = "none";
-  } else {
+  try {
+    const resp = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: val }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      sessionStorage.setItem("authToken", data.token);
+      document.getElementById("lockScreen").style.display = "none";
+    } else {
+      const err = document.getElementById("lockError");
+      err.textContent = "رمز اشتباهه دوباره امتحان کن";
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("passwordInput").focus();
+      setTimeout(() => (err.textContent = ""), 2500);
+    }
+  } catch (e) {
     const err = document.getElementById("lockError");
-    err.textContent = "رمز اشتباهه دوباره امتحان کن";
-    document.getElementById("passwordInput").value = "";
-    document.getElementById("passwordInput").focus();
+    err.textContent = "خطا در اتصال به سرور";
     setTimeout(() => (err.textContent = ""), 2500);
   }
 }
 
-if (sessionStorage.getItem("unlocked") === "1") {
+if (sessionStorage.getItem("authToken")) {
   document.getElementById("lockScreen").style.display = "none";
 }
 
@@ -188,7 +186,11 @@ document
   .addEventListener("click", () => applyZoom(-0.25));
 
 // بارگذاری لیست کتاب‌ها از سرور
-fetch("/api/books")
+fetch("/api/books", {
+  headers: {
+    Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}`,
+  },
+})
   .then((res) => res.json())
   .then((books) => {
     const list = document.getElementById("bookList");
@@ -202,7 +204,9 @@ fetch("/api/books")
       li.textContent = displayName;
       li.dataset.file = book.name || book;
       li.dataset.url = book.url || "";
-      li.addEventListener("click", () => loadBook(book.url || book.name || book, book.name || book, li));
+      li.addEventListener("click", () =>
+        loadBook(book.url || book.name || book, book.name || book, li),
+      );
       list.appendChild(li);
     });
 
@@ -228,7 +232,9 @@ function loadBook(bookUrl, filename, liEl) {
   document.getElementById("welcome").style.display = "none";
   document.getElementById("readerContainer").style.display = "flex";
 
-  const url = bookUrl.startsWith("http") ? bookUrl : "/books/" + encodeURIComponent(bookUrl);
+  const url = bookUrl.startsWith("http")
+    ? bookUrl
+    : "/books/" + encodeURIComponent(bookUrl);
   pdfjsLib.getDocument(url).promise.then((pdf) => {
     currentPdf = pdf;
     currentBook = filename;
