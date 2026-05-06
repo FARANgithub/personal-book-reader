@@ -11,9 +11,10 @@ SITE_PASSWORD_HASH = "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54b
 VALID_SESSIONS: dict = {}  # token -> username or None
 
 USERS = [
-    {"name": "مامان",  "avatar": "👩"},
-    {"name": "فرانک", "avatar": "👧"},
-    {"name": "فرناز", "avatar": "🌸"},
+    {"name": "مامان",  "avatar": "avatar-maman.jpg"},
+    {"name": "فرانک", "avatar": "avatar-faranak.jpg"},
+    {"name": "فرناز", "avatar": "avatar-farnaz.jpg"},
+    {"name": "مریم",  "avatar": "avatar-maryam.jpg"},
 ]
 
 LOGIN_PAGE = """<!DOCTYPE html>
@@ -68,19 +69,21 @@ SELECT_USER_PAGE = """<!DOCTYPE html>
     .profiles{display:flex;gap:2rem;flex-wrap:wrap;justify-content:center;padding:1rem}
     .profile{display:flex;flex-direction:column;align-items:center;gap:.9rem;cursor:pointer;padding:1.2rem 1.5rem;border-radius:10px;border:2px solid transparent;transition:all .2s}
     .profile:hover{border-color:#aaa;background:#222}
-    .avatar{width:96px;height:96px;border-radius:10px;background:linear-gradient(135deg,#2d2d6b,#6b2d6b);display:flex;align-items:center;justify-content:center;font-size:3rem;user-select:none}
+    .avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #333;transition:border-color .2s}
+    .profile:hover .avatar{border-color:#aaa}
     .pname{font-size:1rem;color:#ccc;letter-spacing:.5px}
   </style>
 </head><body>
   <h1>کی هستی؟</h1>
   <div class="profiles" id="prof"></div>
   <script>
+    const R2='{R2_PUBLIC_URL}';
     fetch('/api/users').then(r=>r.json()).then(users=>{
       const p=document.getElementById('prof');
       users.forEach(u=>{
         const d=document.createElement('div');
         d.className='profile';
-        d.innerHTML=`<div class="avatar">${u.avatar}</div><div class="pname">${u.name}</div>`;
+        d.innerHTML=`<img class="avatar" src="${R2}/${u.avatar}" alt="${u.name}"><div class="pname">${u.name}</div>`;
         d.onclick=()=>fetch('/api/select-user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u.name})})
           .then(r=>{if(r.ok)window.location.href='/'});
         p.appendChild(d);
@@ -288,9 +291,10 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
                 return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(SELECT_USER_PAGE)))
+            page = SELECT_USER_PAGE.replace(b"{R2_PUBLIC_URL}", R2_PUBLIC_URL.encode())
+            self.send_header("Content-Length", str(len(page)))
             self.end_headers()
-            self.wfile.write(SELECT_USER_PAGE)
+            self.wfile.write(page)
             return
 
         # API لیست کاربران - نیاز به session
