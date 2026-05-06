@@ -4,6 +4,79 @@
   padding: 0;
 }
 
+/* ---- صفحه قفل ---- */
+#lockScreen {
+  position: fixed;
+  inset: 0;
+  background: #0a0a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+#lockBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 16px;
+  padding: 40px 32px;
+  width: 300px;
+  max-width: 90vw;
+}
+
+#lockIcon {
+  font-size: 2.5rem;
+}
+
+#lockBox h2 {
+  color: #cbce36;
+  font-size: 1.1rem;
+}
+
+#passwordInput {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #2a2a2a;
+  color: white;
+  font-size: 1rem;
+  text-align: center;
+  outline: none;
+  direction: ltr;
+  letter-spacing: 2px;
+}
+
+#passwordInput:focus {
+  border-color: #cbce36;
+}
+
+#unlockBtn {
+  width: 100%;
+  padding: 10px;
+  background: #cbce36;
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#unlockBtn:hover {
+  background: #dcddb1;
+}
+
+#lockError {
+  color: #e53935;
+  font-size: 0.85rem;
+  min-height: 18px;
+}
+
 body {
   font-family: Arial, sans-serif;
   background: #121212;
@@ -51,7 +124,7 @@ body {
 }
 
 #sidebar h2 {
-  color: #cbce36;
+  color: #d8da9c;
   font-size: 1.1rem;
 }
 

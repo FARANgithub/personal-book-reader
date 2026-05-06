@@ -2,6 +2,34 @@ import http.server
 import json
 import os
 import urllib.parse
+import urllib.request
+
+
+CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "")
+CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "")
+R2_BUCKET = os.environ.get("R2_BUCKET", "books")
+R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
+
+
+def list_r2_books():
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{CF_ACCOUNT_ID}/r2/buckets/{R2_BUCKET}/objects"
+    )
+    req = urllib.request.Request(url)
+    req.add_header("Authorization", f"Bearer {CF_API_TOKEN}")
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read())
+    objects = data.get("result", {}).get("objects") or []
+    books = []
+    for obj in objects:
+        key = obj.get("key", "")
+        if key.lower().endswith(".pdf"):
+            books.append({
+                "name": key,
+                "url": f"{R2_PUBLIC_URL}/{urllib.parse.quote(key)}",
+            })
+    return sorted(books, key=lambda x: x["name"])
 
 
 class BookServerHandler(http.server.BaseHTTPRequestHandler):
@@ -12,13 +40,6 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/books":
             self.send_books_list()
-        elif path.startswith("/books/"):
-            book_name = urllib.parse.unquote(path[len("/books/"):])
-            book_path = os.path.join("books", book_name)
-            if os.path.isfile(book_path) and book_name.endswith(".pdf"):
-                self.serve_file(book_path, "application/pdf")
-            else:
-                self.send_error(404)
         elif path == "/" or path == "/fontend.html":
             self.serve_file(os.path.join("code", "fontend.html"), "text/html; charset=utf-8")
         elif path == "/script.js":
@@ -29,12 +50,10 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
 
     def send_books_list(self):
-        books_dir = "books"
-        books = []
-        if os.path.isdir(books_dir):
-            for f in sorted(os.listdir(books_dir)):
-                if f.lower().endswith(".pdf"):
-                    books.append(f)
+        try:
+            books = list_r2_books()
+        except Exception as e:
+            books = []
         response = json.dumps(books, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -55,16 +74,14 @@ class BookServerHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
 
     def log_message(self, format, *args):
-        pass  # لاگ‌های سرور رو مخفی میکنه
+        pass
 
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    port = 8000
-    server = http.server.HTTPServer(("localhost", port), BookServerHandler)
-    print(f"✅ سرور روی http://localhost:{port} اجرا شد")
-    print("📖 مرورگرت رو باز کن و برو به: http://localhost:8000")
-    print("🛑 برای خاموش کردن Ctrl+C رو بزن")
+    port = int(os.environ.get("PORT", 8000))
+    server = http.server.HTTPServer(("0.0.0.0", port), BookServerHandler)
+    print(f"✅ سرور روی پورت {port} اجرا شد")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

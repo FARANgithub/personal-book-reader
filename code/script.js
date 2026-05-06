@@ -1,6 +1,44 @@
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
+// --- قفل ---
+const PASSWORD_HASH =
+  "54a30db05bade1c065d40c11478730f7d9d81c1df14eefe34f927aa54bf7c728";
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function tryUnlock() {
+  const val = document.getElementById("passwordInput").value;
+  const hash = await sha256(val);
+  if (hash === PASSWORD_HASH) {
+    sessionStorage.setItem("unlocked", "1");
+    document.getElementById("lockScreen").style.display = "none";
+  } else {
+    const err = document.getElementById("lockError");
+    err.textContent = "رمز اشتباهه دوباره امتحان کن";
+    document.getElementById("passwordInput").value = "";
+    document.getElementById("passwordInput").focus();
+    setTimeout(() => (err.textContent = ""), 2500);
+  }
+}
+
+if (sessionStorage.getItem("unlocked") === "1") {
+  document.getElementById("lockScreen").style.display = "none";
+}
+
+document.getElementById("unlockBtn").addEventListener("click", tryUnlock);
+document.getElementById("passwordInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") tryUnlock();
+});
+
 let currentPdf = null;
 let currentPage = 1;
 let totalPages = 0;
@@ -160,9 +198,11 @@ fetch("/api/books")
     }
     books.forEach((book) => {
       const li = document.createElement("li");
-      li.textContent = book.replace(/\.pdf$/i, "");
-      li.dataset.file = book;
-      li.addEventListener("click", () => loadBook(book, li));
+      const displayName = (book.name || book).replace(/\.pdf$/i, "");
+      li.textContent = displayName;
+      li.dataset.file = book.name || book;
+      li.dataset.url = book.url || "";
+      li.addEventListener("click", () => loadBook(book.url || book.name || book, book.name || book, li));
       list.appendChild(li);
     });
 
@@ -179,7 +219,7 @@ fetch("/api/books")
       "<li>خطا در بارگذاری لیست</li>";
   });
 
-function loadBook(filename, liEl) {
+function loadBook(bookUrl, filename, liEl) {
   document
     .querySelectorAll("#bookList li")
     .forEach((l) => l.classList.remove("active"));
@@ -188,7 +228,7 @@ function loadBook(filename, liEl) {
   document.getElementById("welcome").style.display = "none";
   document.getElementById("readerContainer").style.display = "flex";
 
-  const url = "/books/" + encodeURIComponent(filename);
+  const url = bookUrl.startsWith("http") ? bookUrl : "/books/" + encodeURIComponent(bookUrl);
   pdfjsLib.getDocument(url).promise.then((pdf) => {
     currentPdf = pdf;
     currentBook = filename;

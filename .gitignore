@@ -6,6 +6,10 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Environment variables (هرگز commit نشن)
+.env
+*.env
+
 # OS
 .DS_Store
 Thumbs.db
