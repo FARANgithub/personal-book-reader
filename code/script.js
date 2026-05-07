@@ -668,13 +668,22 @@ document.getElementById("reportSubmit").addEventListener("click", async () => {
     document.getElementById("reportText").focus();
     return;
   }
-  await fetch("/api/report", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ book: reportBookName, text, from: currentUsername }),
-  });
-  document.getElementById("reportModal").style.display = "none";
-  showToastMsg("گزارش ارسال شد ✓");
+  try {
+    const res = await fetch("/api/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ book: reportBookName, text, from: currentUsername }),
+    });
+    document.getElementById("reportModal").style.display = "none";
+    if (res.ok) {
+      showToastMsg("گزارش ارسال شد ✓");
+    } else {
+      showToastMsg("خطا در ارسال گزارش ❌");
+    }
+  } catch (e) {
+    document.getElementById("reportModal").style.display = "none";
+    showToastMsg("خطا در ارسال گزارش ❌");
+  }
 });
 
 // ---- درخواست کتاب ----
@@ -697,13 +706,22 @@ document.getElementById("requestSubmit").addEventListener("click", async () => {
     document.getElementById("reqAuthor").focus();
     return;
   }
-  await fetch("/api/request", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, author, from: currentUsername }),
-  });
-  document.getElementById("requestModal").style.display = "none";
-  showToastMsg("درخواست ارسال شد ✓");
+  try {
+    const res = await fetch("/api/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, author, from: currentUsername }),
+    });
+    document.getElementById("requestModal").style.display = "none";
+    if (res.ok) {
+      showToastMsg("درخواست ارسال شد ✓");
+    } else {
+      showToastMsg("خطا در ارسال درخواست ❌");
+    }
+  } catch (e) {
+    document.getElementById("requestModal").style.display = "none";
+    showToastMsg("خطا در ارسال درخواست ❌");
+  }
 });
 
 // بستن مودال با کلیک روی backdrop

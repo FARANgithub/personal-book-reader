@@ -711,6 +711,20 @@ body {
   color: #555;
   white-space: nowrap;
 }
+#wstat-read .wstat-num {
+  color: #4caf50;
+}
+#wstat-read .wstat-label {
+  color: #4caf50;
+  opacity: 0.8;
+}
+#wstat-want .wstat-num {
+  color: #ff9800;
+}
+#wstat-want .wstat-label {
+  color: #ff9800;
+  opacity: 0.8;
+}
 .wstat-divider {
   width: 1px;
   height: 32px;
